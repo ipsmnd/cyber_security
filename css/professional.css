@@ -1,0 +1,28 @@
+/* Professional look: one typeface, one accent, hairline borders only where two areas meet. */
+:root[data-look=pro]{--serif:"Public Sans",system-ui,sans-serif;--bg:light-dark(#fff,#10131c);--ink:light-dark(#171b26,#eef0f6);--mut:light-dark(#555d70,#a9b0c2);--blue:light-dark(#1f3fb5,#9db2ff);--deep:light-dark(#16275f,#141b33);--act:light-dark(#1f3fb5,#4a68de);--soft:light-dark(#f4f6fa,#191e2b);--line:light-dark(#e1e5ed,#2b3242);--edge:light-dark(#cfd5e1,#3b4458);--wax:light-dark(#1f3fb5,#8ea6ff)}
+[data-look=pro] :is(h1,h2,h3,h4){font-weight:700;letter-spacing:-.02em}[data-look=pro] h1{font-size:clamp(28px,3.6vw,42px)}[data-look=pro] h2{font-size:clamp(22px,2.4vw,28px)}[data-look=pro] h3{font-size:18.5px}
+[data-look=pro] .brand{font-size:17px;font-weight:700;letter-spacing:-.015em}[data-look=pro] .brand svg{width:30px}[data-look=pro] nav.top a{font-weight:500}
+/* patterns off */
+[data-look=pro] .lin{background-image:none}[data-look=pro] :is(.tree summary .lin,#dlist .lin,.rt .lin,.lh>.lin,.env .lin){display:none}[data-look=pro] .band.lin{background:var(--soft)}[data-look=pro] .band .slip{background:none;padding-inline:0}[data-look=pro] .env>div{padding-top:20px}
+/* controls */
+[data-look=pro] :is(.btn,.mark,.gate,.ctl button,.labcard,.env,.pz,.cs,.duo a,.scene,.slab){box-shadow:none}[data-look=pro] :is(.btn,.mark,.gate,.ctl button):active{transform:none;box-shadow:none}
+[data-look=pro] .btn{border:1px solid transparent}[data-look=pro] .btn.ghost{background:var(--bg);border-color:var(--edge)}[data-look=pro] .btn.wax{background:#fff;color:#16275f}[data-look=pro] .btn.line{background:none;border-color:#ffffff80}
+[data-look=pro] .mark{border:0;background:var(--soft)}[data-look=pro] .mark[aria-pressed=true]{background:var(--act);color:#fff}[data-look=pro] .mark[data-mark][aria-pressed=true] .i{fill:#fff;stroke:#fff}[data-look=pro] .ctl button{border:0}[data-look=pro] .gate{border:1px solid var(--edge)}[data-look=pro] .sb{border:0;background:var(--soft)}
+[data-look=pro] .f input:not([type=range]),[data-look=pro] .f select,[data-look=pro] .pick select{border-color:var(--edge);border-radius:8px}[data-look=pro] .seg{border:0;background:var(--soft);border-radius:8px}[data-look=pro] .opts button{border-color:var(--edge)}
+/* cards: a quiet fill in place of a frame */
+[data-look=pro] :is(.labcard,.env,.pz,.cs,.duo a,.pn a){border:0;background:var(--soft);border-radius:10px}[data-look=pro] :is(.labcard,.env,.pz,.cs,.duo a):hover{transform:none;box-shadow:0 0 0 1.5px var(--blue)}[data-look=pro] .cs>b,[data-look=pro] .pz>b{font-size:26px;color:var(--blue);letter-spacing:-.02em}[data-look=pro] .row .num{font-size:22px}[data-look=pro] .rows{border-top:1px solid var(--line)}
+.li{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--bg);color:var(--blue);flex:none}.li .i{width:23px;height:23px;stroke-width:1.75}
+[data-look=pro] .slab{background:var(--soft);color:var(--ink);border:0}[data-look=pro] :is(.tl,.dh,.out,.verdict){border-radius:8px;overflow:hidden}[data-look=pro] .out{overflow-y:auto}[data-look=pro] :is(.quiz,div.lab,.code){border-radius:10px}
+/* lesson screen */
+[data-look=pro] .tree{border:0;border-right:1px solid var(--line);border-radius:0}[data-look=pro] .tree>div{padding-left:0}[data-look=pro] .tree li [aria-current]{background:var(--soft);color:var(--blue)}[data-look=pro] .tree li [aria-current] b{color:var(--blue)}[data-look=pro] .tree li b{font-family:inherit;font-weight:600;color:var(--mut)}
+[data-look=pro] .scene{border:1px solid var(--line);border-radius:12px}[data-look=pro] .rail button{border:0}[data-look=pro] .goals{border-left:0}[data-look=pro] .tell .info{border-top:0;color:var(--mut)}[data-look=pro] .rail [aria-current=step]{background:none}[data-look=pro] .rail [aria-current=step] i,[data-look=pro] .goals .got .i{background:var(--act);border-color:var(--act);color:#fff}[data-look=pro] .rail i{border:0;background:var(--soft);font-family:inherit}[data-look=pro] .rail .past i{background:var(--soft);color:var(--blue)}[data-look=pro] .goals .i{border-color:var(--edge)}
+[data-look=pro] .tally div{border:0;background:none;padding:2px 14px 2px 4px}[data-look=pro] .tally dd{font-family:inherit;font-size:16px}[data-look=pro] .tally .bad.some dd{color:light-dark(#b3202c,#ff8088)}
+[data-look=pro] .tile{fill:none}[data-look=pro] .stamp .art{stroke-width:1.1}[data-look=pro] .ticks li::before{width:7px;height:7px;top:.62em;left:6px}
+[data-look=pro] :is(dl>div,details,.log li,.bars>div,.time li){border-color:var(--line)}[data-look=pro] .ev li{border-top:1px solid var(--edge)}[data-look=pro] .figs p{border-top:0;padding-top:0}
+/* home */
+[data-look=pro] .hero h1{font-size:clamp(36px,5vw,62px);line-height:1.04;letter-spacing:-.035em}[data-look=pro] .dot{border:0;border-radius:6px;background:var(--soft);font-family:inherit}[data-look=pro] .dot.part{box-shadow:inset 0 0 0 1.5px var(--blue)}[data-look=pro] .dot.done{background:var(--act);border:0}
+[data-look=pro] .sh{border-bottom:1px solid var(--line)}[data-look=pro] dialog#search{border-radius:12px}[data-look=pro] mark{background:light-dark(#dbe4ff,#33457f);color:inherit}[data-look=pro] footer{background:var(--deep)}
+[data-look=pro] .envl [fill="url(#tint)"]{fill:#3454c8}[data-look=pro] .envl g[transform="translate(280 392)"]>path{display:none}[data-look=pro] .envl g[transform="translate(280 392)"]>circle{fill:#1f3fb5}[data-look=pro] .envl g[transform="translate(280 392)"]>g{stroke:#fff}
+[data-look=pro] .scene:not(.desk) .stage{padding-bottom:52px}
+@media(max-width:560px){[data-look=pro] .brand{font-size:15px;gap:8px}[data-look=pro] .brand svg{width:26px}[data-look=pro] .tree{border:0}}
+[data-look=pro] .hero input[type=range]{accent-color:#8ea6ff}

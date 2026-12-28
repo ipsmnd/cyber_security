@@ -1,0 +1,461 @@
+# 6 | Bitcoin & Blockchain Security | Intermediate
+D How a public ledger works without a bank, what secures it, and where it fails. This course explains technology and is not investment advice.
+OB Explain blocks, keys, transactions and mining ; Compare proof of work with proof of stake ; Judge claims about blockchains critically
+PR Hash functions and signatures, from chapters 28 and 29
+OUT Follow a payment from wallet to block ; Say why old blocks are hard to change ; Recognise common losses and scams
+
+@ 51 | Introduction to Bitcoin | A payment system with no bank: the problem it set out to solve and how it began. | Bitcoin, Satoshi Nakamoto, double spending, peer-to-peer, halving | blockchain | 52,55,56
+I A digital photo can be copied for ever. If money were a file, you could spend it and keep it. Banks solve this **double-spending** problem by keeping one official ledger. In October 2008, a paper signed Satoshi Nakamoto described how a network of strangers could keep that ledger together. // Whatever you think of its price, the engineering is worth understanding.
+O State the double-spending problem ; Describe what Bitcoin is made of ; Separate facts from common myths
+S The pieces | Bitcoin joins ideas that already existed. *Digital signatures* prove who may spend. A *peer-to-peer network* passes payments along with no central server. *Proof of work* decides which group of payments is added next. A *chain of hashes* fixes the order. The new part was the combination, which lets anyone join and still reach agreement.
+S A fixed schedule | New coins appear only as rewards to miners. The reward began at 50 bitcoin and halves every 210,000 blocks, about four years. It has been 3.125 since April 2024. The total will approach 21 million around the year 2140. The rules are enforced by the thousands of computers, called **nodes**, that check every block.
+S Myths | It is not anonymous. Every payment is public and tied to addresses, which can often be linked to people. It is not controlled by its unknown creator. It is not a company. It is not free of cost, since mining uses a great deal of electricity. Its price has risen and fallen sharply, and a payment sent by mistake cannot be reversed by anyone.
+H 1997 | Adam Back proposes Hashcash, a proof of work against spam.
+H 1998 | Wei Dai and Nick Szabo describe early ideas for decentralised money.
+H 2008 | The Bitcoin paper is posted to a cryptography mailing list.
+H 2009 | The first block is mined on 3 January.
+H 2010 | Two pizzas are bought for 10,000 bitcoin on 22 May.
+C The supply in one loop
+: let reward = 50, total = 0;
+: for (let era = 0; era < 33; era++) {
+:   total += 210000 * reward;
+:   reward /= 2;
+: }
+: total    // just under 21,000,000
+P Read a public ledger | Open any public Bitcoin block explorer in your browser ; Find the latest block and note its height and time ; Open one transaction and count its inputs and outputs ; Look for names: you will find none, only addresses ; Discuss what an investigator could still learn from it
+A Some people use it to send value across borders ; A number of companies and funds hold it as an asset ; Its design influenced thousands of later systems
+T Double spending = Using the same digital money more than once.
+T Node = A computer that stores the ledger and checks every transaction and block.
+T Halving = The cut in the block reward by half every 210,000 blocks.
+T Peer-to-peer = A network whose members connect directly, with no central server.
+K Why can a signature alone not stop double spending? | You could sign two valid payments of the same coin. Everyone needs to agree which came first.
+K Who enforces the 21 million limit? | The nodes. They reject any block that creates too much.
+Q Which problem did Bitcoin set out to solve without a bank? | Double spending | Slow computers | Weak passwords | Paper shortages | A shared ledger decides which payment came first.
+Q How often does the block reward halve? | Every 210,000 blocks, about four years | Every year | Every 21 million blocks | Whenever the price of one coin doubles | It follows the block count and not the calendar.
+Q Is Bitcoin anonymous? | No, addresses and payments are public | Yes, completely | Yes, because no names are ever stored | Only for miners | It is better described as pseudonymous.
+Q What happens to a payment sent to the wrong address? | It cannot be reversed by the network | The bank refunds it | Miners return it after six more blocks | It expires in a day | There is no central operator to appeal to.
+Q What did Hashcash contribute? | Proof of work | Digital signatures | The internet | Smart contracts | It was designed to make sending spam costly.
+X After three halvings from 50, what is the reward? | 50, 25, 12.5, 6.25. After three halvings it is 6.25.
+X A stranger promises to double any bitcoin you send. Use this chapter to explain why it is a trap. | Payments cannot be reversed, so once sent the coins are gone, and there is no operator to complain to.
+M Bitcoin replaces a bank's private ledger with a public one that strangers keep together. Signatures, hashing, proof of work and fixed rules make that possible, along with risks that users must bear themselves.
+Y The key problem is agreeing on order ; Payments are public and permanent ; Nodes enforce the rules
+R Satoshi Nakamoto, Bitcoin: A Peer-to-Peer Electronic Cash System, 2008 ; Mastering Bitcoin by Andreas Antonopoulos and David Harding ; Bitcoin and Cryptocurrency Technologies by Narayanan and others
+N a woman 0.4,1.5 Asha | Has one coin.
+N r person 6.4,0 Ravi | Expects the coin.
+N m person 6.4,3.3 Meera | Is promised the same coin.
+N l book 9.8,1.6 Shared ledger | Copied on thousands of computers.
+N n net 3.4,3.3 Network | Passes messages and checks rules.
+G a>r=coin, a!m=same coin | The problem | A digital coin is only data. Asha signs it to two people.
+G a>n=coin to Ravi, a!n=coin to Meera | Tell everyone | Both payments reach the network. Each signature is valid.
+G n>l=Ravi first | Agree on the order | The network records one of them. The order is now fixed for everybody.
+G l>r=accepted, l!m=refused | One winner | The second payment spends a coin that is already gone. Every node refuses it.
+
+@ 52 | Blockchain Technology | Blocks, hashes and Merkle trees: how a shared ledger resists editing. | blockchain, block, Merkle tree, ledger, immutability, fork | blockchain | 28,51,57
+I Imagine a class notebook where every page begins with a fingerprint of the page before. Tear out or alter page 5 and the fingerprint on page 6 no longer fits. To hide the change you would have to rewrite every later page, in every student's copy. // That is a blockchain. The rest is detail, and the detail decides whether it is useful.
+O Describe the contents of a block ; Explain how a Merkle tree proves membership ; Decide whether a problem needs a blockchain
+S A block | Each block has a **header** and a list of transactions. The header holds the previous block's hash, a timestamp, a difficulty target, a nonce and one hash that sums up all the transactions. Because each header includes the previous hash, the blocks form a chain, and one altered letter changes every hash after it.
+S Merkle trees | The transactions are hashed in pairs, then the hashes are hashed in pairs, until one remains: the **Merkle root**. To prove that a payment is among 4,096 others, you need only 12 hashes and not the full list. This lets a phone check a payment without storing the ledger.
+S Hard to change, not impossible | Hashes make changes visible. What makes them expensive is **consensus**, such as proof of work, together with many independent copies. A chain run by three companies can be rewritten if they agree to do so. Before choosing a blockchain, ask: are there several writers who do not trust each other, with nobody acceptable to all? If not, an ordinary database is faster, cheaper and easier to correct.
+H 1979 | Ralph Merkle patents the hash tree that carries his name.
+H 1991 | Haber and Stornetta link document hashes in time to prevent backdating.
+H 2009 | Bitcoin combines linked blocks with proof of work.
+H 2015 | The Linux Foundation begins Hyperledger for business networks.
+C A chain in a few lines
+: const block = (prev, data) => {
+:   const hash = sha256(prev + JSON.stringify(data));
+:   return { prev, data, hash };
+: };
+: const a = block("0", ["start"]);
+: const b = block(a.hash, ["Asha pays Ravi 5"]);
+: const c = block(b.hash, ["Ravi pays Meera 2"]);
+: // edit a.data and b.prev no longer matches sha256 of a
+P Break a chain | Open the blockchain lab ; Add two transactions and mine them ; Change an amount in block 1 ; Watch which blocks turn red, and note that it is every one from block 1 onwards ; Press Start over and explain why re-mining one block would not repair the rest
+A Certificate Transparency logs use Merkle trees without any coin ; Git links versions of code by hash ; Some supply chains share records among rival firms this way
+T Block = A batch of transactions with a header that links it to the previous block.
+T Merkle root = One hash that summarises all the transactions in a block.
+T Genesis block = The first block in a chain.
+T Fork = A split in which two versions of the chain exist for a time or permanently.
+K Does a blockchain guarantee that its data is true? | No. It guarantees that recorded data was not changed. False data stays false for ever.
+K Why does a Merkle proof for 4,096 items need 12 hashes? | Each level halves the list, and 2¹² = 4,096.
+Q What links one block to the next? | The hash of the previous header | The signature of the person paying | A shared key | The miner's name | Any change breaks the link.
+Q What does a Merkle tree allow? | Short proofs that an item is included | Encryption of payments | Payments to be reversed within a day | Reversal of payments | A few hashes replace the full list.
+Q Changing block 5 in a chain of 100 affects | blocks 5 to 100 | block 5 only | blocks 1 to 5 | block 100 only | Each later header depends on the one before.
+Q When is an ordinary database the better choice? | When one trusted party can run it | When rivals share records with no referee | When nobody may edit | When many copies are wanted | It is faster and mistakes can be fixed.
+Q Who introduced linked timestamps for documents in 1991? | Haber and Stornetta | Diffie and Hellman | Rivest and Shamir | Dai and Szabo | Their work is cited in the Bitcoin paper.
+X How many hashes prove membership among one million transactions? | About 20, since 2²⁰ is just over one million.
+X A village cooperative wants a blockchain for its 50 members' savings record, run by one office. What do you suggest? | With one trusted operator, use a database with backups and a published daily hash or printed statement, which gives evidence of tampering at little cost.
+M A blockchain links batches of records by hash so that edits are visible, and uses consensus and many copies to make them costly. It suits shared records with no trusted referee, and few other jobs.
+Y Each block fingerprints the one before ; Merkle trees give short proofs ; Unchangeable does not mean true
+R Haber and Stornetta, How to Time-Stamp a Digital Document, 1991 ; Bitcoin and Cryptocurrency Technologies, chapter 1 ; NIST IR 8202, Blockchain Technology Overview
+N a block 0.4,1.4 Block 1 | Starts the chain in this picture.
+N b block 3.6,1.4 Block 2 | Holds the fingerprint of block 1.
+N c block 6.8,1.4 Block 3 | Holds the fingerprint of block 2.
+N d block 10,1.4 Block 4 | Holds the fingerprint of block 3.
+N e spy 0.4,3.8 Editor | Wants to change an old payment.
+G a>b=hash 1, b>c=hash 2, c>d=hash 3 | Linked | Each block begins with the fingerprint of the one before.
+G e!a=5 to 500 | One edit | Block 1 now has a different fingerprint.
+G a!b=mismatch, b!c=mismatch, c!d=mismatch | The break spreads | Block 2 points to a fingerprint that no longer exists. Everything after it is rejected.
+G d,c,b,a | Too much to redo | The editor must rebuild every later block faster than the whole network adds new ones, and replace every copy.
+
+@ 53 | Bitcoin Cryptography | Two hash functions, one curve and two signature schemes. | secp256k1, SHA-256, RIPEMD-160, ECDSA, Schnorr, Taproot | signature | 27,28,54
+I Bitcoin contains no encryption at all. Nothing in the ledger is hidden. Its *crypto* means signatures and hashes: tools for proving, not for concealing. // That surprises most people, and it explains both why the system can be checked by anyone and why it is not private.
+O List where hashing and signing are used ; Explain a transaction signature ; Say what Schnorr signatures improved
+S Hashing everywhere | Double SHA-256 links blocks, builds Merkle trees and gives transactions their identifiers. SHA-256 followed by RIPEMD-160 shortens public keys to 160 bits for older address types. A checksum in each address, or an error-detecting code in newer ones, catches almost every typing mistake before money is sent.
+S Signing a payment | A private key is a random 256-bit number d. The public key is the point dG on the curve **secp256k1**. To spend, the wallet hashes the details of the transaction and signs the hash. Nodes verify with the public key. The signature covers the outputs, so nobody can redirect the money without breaking it. Until 2021 all signatures used ECDSA.
+S Schnorr and Taproot | In 2021 the Taproot upgrade added **Schnorr** signatures. They have a simple mathematical property: signatures from several people can be combined into one that looks like any other. A payment needing three approvals becomes smaller and more private. Both schemes would fall to a large quantum computer, so developers are studying replacements.
+H 1989 | Claus Schnorr publishes his signature scheme, later patented.
+H 2008 | The Schnorr patent expires, just before Bitcoin's release.
+H 2017 | Segregated Witness moves signatures to a separate part of each transaction.
+H 2021 | Taproot activates in November and brings Schnorr signatures.
+C From secret number to address, older style
+: private key   d, a random number from 1 to about 1.16 x 10^77
+: public key    P = d x G                        33 bytes, compressed
+: short hash    RIPEMD160(SHA256(P))             20 bytes
+: checksum      first 4 bytes of SHA256(SHA256(version + hash))
+: address       Base58(version + hash + checksum)
+P Follow a signature | Open the signature lab and sign the letter ; Think of the letter as: pay 0.5 to Ravi ; Change the amount on the receiving side and verify ; Note that the node would reject it ; Write one sentence on why a signature must cover the recipient and not only the amount
+A Hardware wallets sign inside a sealed chip ; Shared company wallets need two or three signatures ; The same curve is used by Ethereum
+T secp256k1 = The elliptic curve on which Bitcoin's keys are defined.
+T Double SHA-256 = Applying SHA-256 twice, used for block and transaction hashes.
+T Schnorr signature = A signature scheme whose signatures can be combined.
+T Checksum = Extra digits that reveal typing errors.
+K If nothing is encrypted, what keeps money safe? | Only the holder of the private key can make a valid signature.
+K What would happen if two people generated the same private key? | Both could spend the coins. With 256 random bits the chance is negligible, provided the random source is good.
+Q What does Bitcoin use cryptography for? | Proof of ownership and integrity | Hiding who paid and how much | Encrypting blocks | Compressing the ledger | All payments are readable by anyone.
+Q A public key is | the point dG | the number d | the address checksum | the block hash | The private number multiplies the base point.
+Q Why does the signature cover the outputs? | So nobody can redirect the payment | So the amount stays hidden from miners | To hide the amount | To speed up mining | Changing the recipient breaks the signature.
+Q What can Schnorr signatures do that suits group wallets? | Combine several signatures into one | Hide the amount being paid | Work without keys | Resist quantum computers | The combined one looks like a single signature.
+Q What catches a mistyped address? | A checksum or error-detecting code | The nodes, which know every owner | The recipient | A password | The wallet refuses an address that fails it.
+X A wallet uses Math.random to make keys. Why is that a disaster? | The output is predictable, so an attacker can recreate the private keys and take the coins.
+X A four-byte checksum misses a random error with what chance? | 1 in 2³², about 1 in 4.3 billion.
+M Bitcoin proves and does not hide. Hashes give identity and order, signatures give ownership, and newer Schnorr signatures make shared control smaller and more private.
+Y There is no encryption in the ledger ; Signatures bind the whole payment ; Good randomness protects the keys
+R BIP 340, Schnorr Signatures for secp256k1 ; Mastering Bitcoin, chapters on keys and signatures ; Programming Bitcoin by Jimmy Song
+N d key 0.4,0 Private number d | 256 random bits.
+N p curve 5,0 Public point dG | Computed from d on secp256k1.
+N h finger 9.6,0 Address | A short hash of the public key.
+N t signed 5,3.2 Transaction | Pay 0.5 to Ravi, signed with d.
+N n net 9.6,3.2 Nodes | Check the signature.
+G d>p=d x G | One way down | From the number to the point is quick. Nobody knows a way back.
+G p>h=hash | Shorten | Hashing the point gives a compact address with a check against typing errors.
+G d*t=sign | Approve | The private number signs the fingerprint of this exact payment.
+G t>n=payment, p>n=public key, n | Anyone can check | Each node verifies with the public point. Nothing secret was revealed.
+
+@ 54 | Wallets and Private Keys | Seed phrases, hot and cold storage, and why a wallet holds no coins. | wallet, seed phrase, BIP39, hardware wallet, custody, HD wallet | | 53,55,59
+I A Bitcoin wallet is badly named. There are no coins inside. The coins are entries in the public ledger. A wallet holds *keys*, and a key is only a very large number. // Whoever knows the number controls the coins. There is no reset link and no help desk that can override it. Most losses begin with misunderstanding this.
+O Explain what a wallet stores ; Describe how a seed phrase makes many keys ; Compare storage choices
+S One seed, many keys | Modern wallets begin with 128 or 256 random bits, written as 12 or 24 ordinary words from a list of 2,048. This **seed phrase** produces a tree of keys by repeated hashing. Write down the words and you can rebuild every address on a new device. Anyone else who reads them can do the same.
+S Hot, cold and held by others | A **hot wallet** lives on a phone or computer connected to the internet: convenient and more exposed. **Cold storage** keeps keys offline. A **hardware wallet** signs inside its own chip, so the key never touches the computer. A **custodial** account at an exchange means the exchange holds the keys and you hold a promise. If it fails, as Mt. Gox and FTX did, customers wait in line.
+S How keys are lost | People throw away old drives, forget passwords or die without instructions. Thieves use fake support staff, fake wallet apps and websites that ask you to *verify* your seed phrase. No genuine service ever needs it. For larger sums people use **multisignature** wallets, where for example two of three keys must sign, so no single loss or theft is fatal.
+H 2012 | BIP 32 defines wallets that grow many keys from one seed.
+H 2013 | BIP 39 defines word lists for seed phrases, and James Howells loses a drive holding about 8,000 bitcoin.
+H 2014 | Mt. Gox, once the largest exchange, collapses with about 850,000 bitcoin missing.
+H 2022 | The exchange FTX fails and customers cannot withdraw.
+C Counting seed phrases
+: 12 words = 128 random bits + 4 checksum bits
+: 2^128 = 340,282,366,920,938,463,463,374,607,431,768,211,456 seeds
+: 24 words = 256 random bits + 8 checksum bits
+: Guessing is hopeless. Asking you for the words is not.
+P Plan a safe backup, on paper only | Write twelve random dictionary words as a practice phrase, never a real one ; Decide on two places to keep copies that would not burn or flood together ; Decide who should find them if you cannot, and how they would know ; List three ways a stranger could trick you into revealing them ; Destroy the practice sheet
+A Hardware wallets protect keys from infected computers ; Funds use multisignature rules across several offices ; Investigators seize coins by obtaining the keys or phrase
+T Wallet = Software or a device that stores keys and signs transactions.
+T Seed phrase = Words that encode the master secret from which all wallet keys are derived.
+T Cold storage = Keeping private keys away from any internet-connected device.
+T Multisignature = Requiring signatures from several keys to spend.
+K If your phone breaks, are the coins gone? | Not if you have the seed phrase. The coins are in the ledger, and a new device can rebuild the keys.
+K What do you own when coins sit at an exchange? | A claim against the exchange. It controls the keys.
+Q What does a wallet hold? | Private keys | Coins | Blocks | Miners | The coins exist only as ledger entries.
+Q A website asks for your seed phrase to fix a problem. You should | close it, since it is a theft attempt | type half of it | type it only if the page has a padlock | change the word order | Anyone with the phrase takes everything.
+Q How many random bits are in a 12-word phrase? | 128 | 12 | 2,048 | 132 | The remaining 4 bits are a checksum.
+Q What does a two-of-three multisignature wallet survive? | The loss or theft of any one key | The loss of all the keys | A forgotten address | An exchange that closes without warning | Two remaining keys can still spend.
+Q What does a hardware wallet keep away from your computer? | The private key | The address | The balance | The price | Signing happens inside the device.
+X You find a USB stick labelled *wallet backup* on the street. What is the danger to you? | It may carry malware. Do not plug it in, and hand it to lost property.
+X Explain *not your keys, not your coins* in one sentence. | Whoever holds the private keys can spend, so coins at an exchange are only as safe as the exchange.
+M A wallet stores keys derived from one seed. Control and responsibility go together: offline storage, careful backups and shared approval reduce loss, and nobody genuine ever asks for the seed.
+Y Keys and not coins are what you store ; Guard the seed phrase from fire and from strangers ; An exchange balance is a promise
+R BIP 39, Mnemonic code for generating deterministic keys ; Mastering Bitcoin, chapter on wallets ; Reports of the Mt. Gox bankruptcy trustee
+N s dice 0.4,0 Random seed | 128 random bits.
+N w list 3.8,0 Twelve words | The same bits in readable form.
+N k key 7.2,0 Key tree | Thousands of keys from one seed.
+N l block 10,1.6 Public ledger | Where the coins are recorded.
+N t spy 3.8,3.4 Fake support | Please verify your twelve words.
+N h chip 7.2,3.4 Hardware wallet | Signs without showing the key.
+G s>w=encode | Words from chance | Random bits are written as twelve words that you can copy onto paper.
+G w*k=derive | Grow the keys | Hashing the seed over and over gives every key you will need.
+G k*h=stored, h>l=signature | Spend without exposing | The device signs inside. Only the signature comes out.
+G w!t=twelve words, t!l=spend all | The usual theft | No code was broken. Someone was asked nicely for the words.
+
+@ 55 | Bitcoin Transactions | Inputs, outputs, change and fees: how a payment is really built. | UTXO, input, output, change, fee, mempool, confirmation | blockchain | 51,54,56
+I Paying in Bitcoin is like paying with sealed envelopes of cash. You cannot open an envelope and take out part of it. You hand over a whole one, and receive a new envelope back as change. // Your balance is simply the total of the envelopes that your keys can open. The technical name for one is an **unspent transaction output**, or UTXO.
+O Read inputs, outputs and change ; Calculate a fee ; Explain confirmations
+S Inputs and outputs | Each **input** points to an earlier output and proves the right to spend it, usually with a signature. Each **output** states an amount and the condition for spending it. Asha has outputs of 0.4 and 0.3 and wants to pay 0.5. She uses both as inputs and makes two outputs: 0.5 to Ravi and 0.199 back to herself.
+S Where is the fee? | Inputs total 0.7 and outputs total 0.699. The missing 0.001 is the **fee**, taken by the miner. It is never written down as a separate line. Fees depend on the size of the transaction in bytes and not on the amount, so moving a fortune can cost the same as buying a coffee. If a wallet forgets the change output, the rest becomes a giant fee, and that has happened.
+S Waiting for certainty | A new payment spreads to nodes, which check it and hold it in the **mempool**. Miners tend to choose those that pay the most for each byte. Once in a block it has one **confirmation**, and each new block adds another. Six confirmations, about an hour, is a common standard for large sums, because rewriting six blocks is so expensive.
+H 2009 | Satoshi Nakamoto sends 10 bitcoin to Hal Finney in the first person-to-person payment.
+H 2010 | A bug lets someone create 184 billion bitcoin, and the network corrects it within hours.
+H 2017 | A surge in demand pushes typical fees above 50 dollars for a time in December.
+H 2018 | The Lightning Network begins carrying small payments outside the main chain.
+C A payment written out
+: inputs                          outputs
+:   0.400  from an earlier sale     0.500  to Ravi
+:   0.300  from salary              0.199  change, to a new address of Asha's
+:   -----                           -----
+:   0.700                           0.699
+: fee = 0.700 - 0.699 = 0.001
+P Pay with envelopes | Make paper envelopes marked 5, 3 and 2 ; Pay a friend 6 by handing over whole envelopes only ; Have a third person act as the network, destroy the ones used and write new ones, including your change ; Take 1 as a fee, and check that the totals agree ; Try to spend a destroyed envelope and see it refused
+A Merchants wait for more confirmations on expensive goods ; Payment processors batch many payments into one transaction to save fees ; Lightning channels settle thousands of small payments with two on-chain transactions
+T UTXO = An unspent transaction output, a chunk of value waiting to be used whole.
+T Change output = An output that returns the remainder to the sender.
+T Mempool = The set of valid transactions waiting to be included in a block.
+T Confirmation = Each block added since, and including, the one that holds a transaction.
+K Why do wallets use a new address for change? | Reusing one address makes it easier for others to link your payments.
+K Can a payment with a low fee fail? | It may wait a long time and eventually be dropped from mempools. The coins then remain unspent.
+Q Inputs total 2.0 and outputs total 1.98. The fee is | 0.02 | 1.98 | 0.2 | 0 | It is the difference between the two.
+Q Why does Asha receive change? | Outputs must be spent whole | The network gives refunds | Ravi returns it | Fees are repaid | Whatever she does not send to herself is lost as a fee.
+Q What decides the usual size of a fee? | The transaction's size in bytes and the demand for space | The amount sent | The amount of money being sent and the distance it has to travel | The recipient | Miners sell limited space.
+Q What does six confirmations mean? | The payment's block and five more after it | Six people approved | Six hours passed | Six separate miners have signed the payment | Each block makes reversal more costly.
+Q What is the mempool? | Waiting valid transactions | Payments refused by the miners | A list of owners | Deleted blocks | Each node keeps its own version.
+X Ravi has outputs of 1.0, 0.6 and 0.05. He pays 1.2 with a fee of 0.01. Show one solution. | Inputs 1.0 + 0.6 = 1.6. Outputs: 1.2 to the seller and 0.39 change. The fee is 0.01.
+X A transaction has inputs of 5 and one output of 0.5. What probably went wrong? | The change output was forgotten, so 4.5 went to the miner as a fee.
+M A Bitcoin payment consumes whole earlier outputs and creates new ones, including change. The fee is the difference, and confidence grows with every block added on top.
+Y Balances are sums of unspent outputs ; The fee is what you do not assign ; More confirmations mean more certainty
+R Mastering Bitcoin, chapter on transactions ; Bitcoin Developer Guide: Transactions ; Learn Me a Bitcoin by Greg Walker
+N x coin 0.4,0 Coin 0.4 | An earlier output owned by Asha.
+N y coin 0.4,3.2 Coin 0.3 | Another earlier output.
+N t signed 4.4,1.6 Transaction | Signed by Asha.
+N r person 8.2,0 Ravi 0.5 | A new output.
+N c woman 8.2,3.2 Change 0.199 | Back to Asha at a new address.
+N m gear 10,1.6 Miner 0.001 | Whatever is not assigned.
+G x>t=0.4, y>t=0.3 | Gather inputs | Neither coin is enough alone, so both go in whole.
+G t>r=0.5 | Pay | One output is locked to Ravi's key.
+G t>c=0.199 | Take the change | The rest returns to Asha as a brand new output.
+G t>m=0.001 | The leftover | Inputs minus outputs. No line in the payment says fee.
+
+@ 56 | Mining | Proof of Work: a lottery in which tickets are hashes. | mining, proof of work, nonce, difficulty, hash rate, energy | blockchain | 28,51,57
+I Mining is often described as solving complex mathematical problems. It is nothing so clever. A miner guesses a number, hashes the block and looks at whether the result is small enough. If not, guess again, hundreds of quintillions of times each second across the network. // The work is pointless on purpose. Its only value is that it was expensive and that anyone can check it at once.
+O Explain target, nonce and difficulty ; Say why work protects history ; Discuss energy use fairly
+S The lottery | A block is valid only if its header's double SHA-256 hash is below a **target**. Hashes behave like random numbers, so the only method is trying different **nonces**. A lower target means a longer wait. The winner publishes the block, collects the reward and the fees, and everyone starts on the next one.
+S Self-adjusting difficulty | Every 2,016 blocks, about two weeks, each node recalculates the target so blocks keep coming about ten minutes apart. If miners double their machines, blocks arrive faster for a while and then the difficulty rises. So more equipment does not create more bitcoin. It makes the chain costlier to attack.
+S Security and its price | To rewrite a payment, an attacker must redo the work for its block and all later ones, and overtake the honest network. With most of the computing power this is possible, which is called a **51% attack**, and it has struck smaller coins. Security therefore comes from continuous spending on electricity. Cambridge researchers have put Bitcoin's use above 100 terawatt-hours a year, similar to a medium-sized country. Whether that is worthwhile is a question of values as well as engineering.
+H 1993 | Dwork and Naor propose computational puzzles to fight junk mail.
+H 2009 | The first miners use ordinary computer processors.
+H 2013 | Specialised ASIC chips take over from graphics cards.
+H 2021 | China bans mining and the network's hash rate falls by about half for a time.
+C Mine a small block
+: function mine(data, zeros) {
+:   let nonce = 0, hash;
+:   do { hash = sha256(data + nonce++); }
+:   while (!hash.startsWith("0".repeat(zeros)));
+:   return { nonce: nonce - 1, hash };
+: }
+: // each extra zero in hex makes the search 16 times longer
+: // 3 zeros: about 4,096 tries    6 zeros: about 16.8 million
+P Mine with dice | Agree on a target: two dice must total 3 or less ; Each player rolls until someone succeeds and shouts ; Count the total rolls used by everyone ; Change the target to 2 and play again ; Notice that checking a win takes one glance, however long the search took
+A Proof of work was first proposed against spam ; Some login pages use a light version to slow down bots ; Mines are sometimes placed near surplus hydro or gas power
+T Proof of work = Evidence that a certain amount of computing was spent.
+T Target = The value a block's hash must be below to be valid.
+T Difficulty = A measure of how hard it is to find a valid hash, adjusted every 2,016 blocks.
+T 51% attack = Rewriting recent history by controlling most of the mining power.
+K Why can miners not work ahead? | Each header includes the previous block's hash, which is unknown until that block is found.
+K Is a hash with many leading zeros useful for anything else? | No. Its only meaning is that finding it took work.
+Q What are miners searching for? | A nonce that gives a hash below the target | The private key of the previous winner | A user's private key | A shorter block | Only trial and error works.
+Q If computing power doubles, what follows after adjustment? | Difficulty rises and the pace returns to about ten minutes | Twice as many coins are made | Blocks take five minutes for ever | Twice as many coins are created until the next halving | The schedule of new coins stays fixed.
+Q How much harder is one extra leading hex zero? | 16 times | 2 times | 10 times | 256 times | Each hex digit has 16 values.
+Q What could a majority attacker do? | Reverse their own recent payments | Spend other people's coins | Create unlimited coins | Take coins from any wallet they choose | They still cannot forge signatures or break the rules.
+Q How long does it take others to check a winning block's hash? | An instant | Ten minutes | Two weeks | An hour | They compute the hash once.
+X With 4 leading hex zeros, how many tries are expected on average? | 16⁴ = 65,536.
+X At a million hashes a second, how long would 8 hex zeros take on average? | 16⁸ is about 4.29 billion, so about 4,295 seconds, or 72 minutes.
+M Mining is a public lottery won by computing effort. It chooses who adds the next block and makes history costly to rewrite, in return for heavy use of energy.
+Y Guess, hash, compare, repeat ; Difficulty keeps the pace steady ; Security is paid for with energy
+R Bitcoin: A Peer-to-Peer Electronic Cash System, section 4 ; Cambridge Bitcoin Electricity Consumption Index ; Dwork and Naor, Pricing via Processing, 1993
+N b block 0.4,1.4 Candidate block | Payments waiting to be sealed.
+N n dice 3.8,3.4 Nonce | The only part the miner is free to change at will.
+N h funnel 5,0 Double SHA-256 | Gives a random-looking number.
+N t scale 9.6,0 Target | Is the hash small enough?
+N w net 9.6,3.3 Network | Checks in an instant.
+G b>h=block, n>h=nonce 1 | Buy a ticket | The block and a guess are hashed together.
+G h!t=8f3a... | Too big | The hash is above the target. Throw it away.
+G n>h=nonce 2, h!t=c02e..., n>h=nonce 3 | Again and again | There is no shortcut. The whole network makes hundreds of quintillions of tries each second.
+G h>t=0000a7..., t>w=winner, w | Found | Everyone checks it with a single hash. The next race begins at once.
+
+@ 57 | Consensus Mechanisms | How strangers agree: Proof of Work, Proof of Stake and voting among known members. | consensus, proof of stake, validator, slashing, Byzantine, finality | | 52,56,58
+I Several generals surround a city. They must attack together or not at all, they can only send messengers, and some of the generals may be traitors. How can the loyal ones agree? // Computer scientists call this the **Byzantine generals problem**. Every blockchain is an answer to it, and the answers differ in who may vote and what cheating costs.
+O State the Byzantine generals problem ; Compare proof of work with proof of stake ; Explain finality and slashing
+S What needs solving | On an open network anybody can create a million fake identities, a **Sybil attack**. So counting heads is useless. Votes must be tied to something scarce. Proof of work ties them to computing and electricity. Proof of stake ties them to coins that are locked up and can be taken away.
+S Proof of stake | Validators deposit coins. The protocol picks one at random to propose a block, and others vote on it. Honest work earns a small reward. Signing two conflicting blocks is provable, and part of the deposit is destroyed, a penalty called **slashing**. Ethereum changed over in September 2022 and cut its electricity use by more than 99%. Critics worry that large holders and staking services gain influence.
+S Voting among known members | If the members are known, such as twenty banks, classical **Byzantine fault tolerant** voting works. With 3f + 1 members it survives f traitors, so 4 members tolerate 1. It gives **finality**: once agreed, a block cannot be undone. Proof of work gives only growing probability. The choice depends on whether membership is open, how fast you need certainty and how much cost you accept.
+H 1982 | Lamport, Shostak and Pease publish The Byzantine Generals Problem.
+H 1999 | Castro and Liskov present a practical fault-tolerant voting protocol.
+H 2012 | Peercoin introduces proof of stake to a live network.
+H 2022 | Ethereum completes the Merge from proof of work to proof of stake.
+C Side by side
+:                 proof of work      proof of stake     known-member voting
+: who may join    anyone, machines   anyone, deposit    invited only
+: cost of cheat   wasted power       deposit destroyed  expulsion, lawsuits
+: certainty       grows per block    minutes            seconds
+: energy          very high          low                low
+: fault limit     < half of power    < one third        < one third
+P Play the generals | Seat four players and secretly make one the traitor ; Each writes ATTACK or RETREAT and passes a note to every other player; the traitor may send different notes ; Players then share what they received ; Each follows the majority ; Repeat with three players and one traitor, and see agreement fail
+A Ethereum settles tokens and contracts under proof of stake ; Aircraft control systems use fault-tolerant voting among computers ; Bank networks use known-member chains for settlement trials
+T Consensus = The process by which separate computers agree on one shared state.
+T Byzantine fault = A failure in which a member behaves arbitrarily, or even maliciously.
+T Validator = A participant in proof of stake who proposes and votes on blocks.
+T Slashing = Destroying part of a validator's deposit for provable misconduct.
+K Why not give one vote to each computer? | One attacker could pretend to be a million computers.
+K What is finality? | The point at which a block can no longer be reversed under the rules.
+Q What is a Sybil attack? | Creating many fake identities to gain votes | Stealing a seed phrase | Buying enough coins to control the price | Overloading a website | Scarce resources are used to prevent it.
+Q In proof of stake, cheating is punished by | losing part of a deposit | a higher electricity bill | a slower computer | a ban on email | Conflicting signatures are the evidence.
+Q With 10 members, how many traitors can classical voting survive? | 3 | 5 | 9 | 4 | 10 = 3 × 3 + 1.
+Q What did Ethereum's Merge change most? | Its energy use, by over 99% | Its programming language | The number of coins held | Its name | Mining was replaced by staking.
+Q Which system gives probability and not strict finality? | Proof of work | Known-member voting | A bank's database | A signed contract | A longer chain could in theory appear.
+X A network has 7 known members. How many faulty ones can it tolerate? | Two, since 7 = 3 × 2 + 1.
+X Give one argument for each side in the debate between work and stake. | Work ties security to a physical cost outside the system. Stake saves energy and can punish cheats directly. Critics of each point to waste and to the influence of the wealthy.
+M Consensus lets strangers share one history by tying influence to something scarce or to known identities. Each method trades openness, speed, energy and certainty differently.
+Y Heads cannot be counted on an open network ; Work burns power and stake risks a deposit ; Finality can be absolute or gradual
+R Lamport, Shostak and Pease, The Byzantine Generals Problem, 1982 ; ethereum.org, Proof-of-stake ; Castro and Liskov, Practical Byzantine Fault Tolerance, 1999
+N p person 5,0 Proposer | Chosen at random for this turn.
+N a woman 0.4,1.7 Validator A | Deposited coins.
+N b person 9.6,1.7 Validator B | Deposited coins.
+N x spy 1.8,3.8 Validator X | Wants two histories at once.
+N c block 6.6,3.8 Next block | Final when two thirds agree.
+G p>a=block, p>b=block, p>x=block | Propose | One validator suggests the next block.
+G a>c=vote, b>c=vote | Vote | Others check it and sign their approval. Votes count by size of deposit.
+G x!a=version 1, x!b=version 2 | Cheat | X signs two conflicting blocks, hoping to profit from the confusion.
+G a>x=proof, x | Slashed | The two signatures are the evidence. X loses part of the deposit and is removed.
+
+@ 58 | Smart Contracts | Programs that hold money and run exactly as written, bugs included. | smart contract, Ethereum, Solidity, reentrancy, DAO, oracle, gas | | 57,59,60
+I A vending machine is a kind of contract. Put in the coin, press the button, and the machine must deliver. Nobody decides whether you deserve it. A **smart contract** is a vending machine made of code, living on a blockchain. // It does precisely what its code says, which is not always what its author meant. That difference has cost billions.
+O Explain how a contract runs on many computers ; Describe the reentrancy bug ; Say what oracles are for
+S How they run | A contract is a program stored at an address, with its own balance and memory. Anyone can call its functions with a transaction. Every node runs the same code and must reach the same result. Each step costs a fee called **gas**, which stops endless loops. After deployment the code normally cannot be changed.
+S When code is wrong | In 2016 a fund named The DAO sent out money *before* recording that it had done so. An attacker's contract called back in the middle and withdrew again and again, a bug known as **reentrancy**. About 3.6 million ether was taken. The community argued, then rewrote the ledger to return it, and those who refused continued as Ethereum Classic. The safe order is checks, then updates, then payments.
+S Edges of the machine | A contract cannot see the outside world. It needs an **oracle**, a service that feeds in facts such as prices, and a false feed gives false results. Upgradable contracts let owners fix bugs and also let them change the rules. A court may not agree that code settles everything. Audits help and do not guarantee.
+H 1994 | Nick Szabo coins the term smart contract.
+H 2015 | Ethereum launches with a general programming language for contracts.
+H 2016 | The DAO is drained through reentrancy.
+H 2022 | The Ronin bridge loses over 600 million dollars after validator keys are stolen.
+C The bug and the fix (Solidity)
+: // Unsafe: pays first, records later
+: (bool ok,) = msg.sender.call{value: balance[msg.sender]}("");
+: balance[msg.sender] = 0;
+:
+: // Safe: records first, pays later
+: uint amount = balance[msg.sender];
+: balance[msg.sender] = 0;
+: (bool ok,) = msg.sender.call{value: amount}("");
+: require(ok);
+P Be the contract | Write rules on a card for a savings club: who may withdraw, how much and when ; Give the card to a friend who must follow it word for word ; Others try to get more than their share without breaking the written rules ; Fix each gap you find ; Count how many versions it takes
+A Stablecoins and lending pools run on contracts ; Ticketing trials use them to limit resale prices ; Escrow contracts hold a payment until both sides agree
+T Smart contract = A program on a blockchain that holds value and runs when called.
+T Gas = The fee paid for each step of computation.
+T Reentrancy = A bug where a contract is called again before it has finished updating its records.
+T Oracle = A service that supplies outside information to a contract.
+K Why does every node run the same code? | So that all of them agree on the result without trusting whoever ran it.
+K Does being unchangeable make a contract safe? | It protects against later interference, and it also freezes any bugs in place.
+Q What does gas prevent? | Programs that run for ever | Theft of keys | Slow networks | Theft of a user's private keys | Each step costs money, so loops must end.
+Q What is the safe order inside a withdrawal? | Check, update the record, then pay | Pay, update, check | Pay, then check | Pay, check that it arrived, then update | A second call then finds a balance of zero.
+Q Why do contracts need oracles? | They cannot see outside data by themselves | They need a judge to approve each payment | To encrypt code | To mine blocks | Prices, weather and scores must be supplied.
+Q What followed The DAO theft? | A split into Ethereum and Ethereum Classic | The bug was judged legal and nothing was changed | All contracts were banned | The attacker was refunded | The community disagreed about reversing it.
+Q An upgradable contract means that | someone can change the rules later | its code has already been audited | it is always safer | it needs no audit | You must trust whoever holds that power.
+X A betting contract uses one website as its source for match results. Name the weakness and an improvement. | One source can be wrong or bribed. Use several independent sources and take the majority, with a delay for disputes.
+X A withdrawal function pays 10 before setting the balance to 0. An attacker re-enters four times. How much leaves? | 50 in all: the first payment and four more, all drawn against the same recorded 10.
+M Smart contracts move value by code that everyone can check and nobody can bend. That strength makes mistakes permanent, so ordering, oracles and ownership need careful review.
+Y Code does what it says, not what you meant ; Record before you pay ; Outside facts need a trusted source
+R Mastering Ethereum by Antonopoulos and Wood ; SWC Registry, Reentrancy (SWC-107) ; Nick Szabo, The Idea of Smart Contracts, 1997
+N u woman 0.4,0 Saver | Deposited 10.
+N c gear 5,1.5 Contract | Holds 100 from many people.
+N l book 9.6,0 Balance list | Asha: 10.
+N x spy 0.4,3.5 Attack contract | Calls back before the list is updated.
+N p coin 9.6,3.5 Pool | Everyone's money.
+G u>c=withdraw, c>l=10 left?, c>u=10 | An honest withdrawal | The contract checks the list and pays.
+G x!c=withdraw, c!x=10 | A strange customer | The unsafe version pays first and plans to update the list afterwards.
+G x!c=withdraw again, c!x=10, x!c=and again | Back through the door | The payment triggers the attacker's code, which calls again. The list still says 10.
+G c>l=set to 0, c>x=10, x!c=refused | Reverse the order | Update the list before paying. The second call finds zero.
+
+@ 59 | Blockchain Security | Threats and vulnerabilities: where the losses really come from. | exchange hack, bridge, phishing, 51 percent, rug pull, approval scam | blockchain | 54,56,58
+I Nobody has broken Bitcoin's signatures. Yet people have lost many billions of dollars in digital assets. The money went out through the buildings around the chain: exchanges, bridges, wallets, contracts and trusting people. // Studying those losses is a useful lesson for all of security. Attackers choose the weakest door.
+O Classify blockchain losses by layer ; Recognise common scams ; List sensible protections
+S Layer by layer | At the **network** layer, small proof-of-work coins suffer 51% attacks because renting enough power is cheap. At the **contract** layer, bugs and false price feeds drain pools. At the **bridge** layer, contracts that link two chains hold huge deposits guarded by a few keys. At the **service** layer, exchanges lose keys to hackers and insiders. At the **human** layer, people are deceived.
+S Tricks played on people | *Approval scams* ask you to sign a permission that lets a contract take your tokens later. *Address poisoning* sends you a tiny payment from an address that looks like one you use, hoping you copy it from your history. *Rug pulls* sell a new token, then the makers vanish. *Recovery scams* target victims a second time. Investment groups that begin with a friendly wrong-number message are often long, patient frauds.
+S Defences | Users can keep larger sums in cold storage, read what they sign, check whole addresses and remove old approvals. Services can split keys among several people, use hardware modules and limit daily withdrawals. Developers can test, audit and pay for reported bugs. None of this makes the price safe. That is a separate risk, and this course gives no investment advice.
+H 2014 | Mt. Gox collapses after years of unnoticed theft.
+H 2018 | Bitcoin Gold and other small coins suffer 51% attacks.
+H 2022 | Bridges account for a large share of a record year of thefts.
+H 2025 | Attackers take about 1.5 billion dollars in ether from the exchange Bybit.
+C Read before you sign
+: request:   approve(spender, amount)
+: spender:   0x91c4...e07b      is it the site's published contract?
+: amount:    unlimited          why does it need more than this purchase?
+: network:   the one I expected?
+: gain:      free tokens?       a free gift is the usual bait
+P Spot the poisoned address | Write two long made-up addresses that share the first four and last four characters ; Mix them into a list of ten ; Ask a friend to find the one you *used last week* while showing only the ends ; Then show them in full ; Agree on a rule for how many characters to check
+A Exchanges publish proof-of-reserve reports ; Tracing firms follow stolen coins across the public ledger ; Police forces freeze funds when thieves reach a regulated exchange
+T Bridge = A system that moves value between two blockchains, usually by locking and issuing tokens.
+T Approval scam = Tricking someone into granting a contract permission to spend their tokens.
+T Rug pull = A project whose creators take investors' money and disappear.
+T Bug bounty = A reward paid for reporting a vulnerability responsibly.
+K Why are bridges such attractive targets? | They hold large locked deposits, often protected by a small number of keys or one complex contract.
+K Why does a public ledger both help and hurt thieves? | They can move funds in minutes, but every step stays visible to investigators for ever.
+Q Where do most large losses occur? | In services, contracts and people around the chain | In mistakes inside the SHA-256 hash function itself | In Bitcoin's signatures | In the block timestamps | The core cryptography has held.
+Q What is address poisoning? | Placing a look-alike address in your history | Sending malware to miners | Changing the block hash | Changing the address stored inside a block | It relies on people checking only the ends.
+Q Why are small proof-of-work coins easier to attack? | Enough mining power can be rented cheaply | Their keys are shorter | They use no hashing | Their users choose weaker passwords | Security depends on total work.
+Q What should you check before signing an approval? | Who the spender is and the amount allowed | The colour of the button | Whether other people have signed it today | The coin's logo | An unlimited approval can be used later.
+Q Someone offers to recover your stolen coins for an upfront fee. This is probably | a second scam | a police service | a miner | a normal refund | Real investigators do not ask victims for fees by chat.
+X A bridge is guarded by 9 keys and needs 5 signatures. Attackers phish one company that holds 4 of them and obtain a fifth. What rule was broken? | Keys must be held by truly independent parties. Holding four together reduced five separate failures to two.
+X Write a two-line warning for a relative who has met an online friend with investment tips. | A stranger who turns a chat towards investments is following a known script. Send no money, and talk to us first.
+M The core of large blockchains has held, while the systems and people around it have not. Clear thinking about layers, careful signing and shared key control prevent most losses.
+Y The weakest door is rarely the mathematics ; Read what you sign ; Offers of free money or recovery are warnings
+R Chainalysis, Crypto Crime Report (annual) ; Reserve Bank of India and CERT-In public advisories on fraud ; Trail of Bits, Building Secure Contracts
+N c block 5,1.6 The chain | Signatures and hashes. Not broken so far.
+N b wall 0.6,0 Bridge | Large deposits behind few keys.
+N e data 9.4,0 Exchange | Holds keys for millions of people.
+N s gear 0.6,3.4 Contracts | Bugs are public and permanent.
+N u person 9.4,3.4 User | Can be asked to sign anything.
+G c | The strong core | Attackers rarely bother with it.
+G b!c=5 of 9 keys | Through the bridge | A few stolen keys release everything that was locked.
+G e!c=withdraw all | Through the exchange | One compromised office empties many customers' accounts.
+G u!s=approve unlimited, s!c=drain | Through a signature | The user signed the permission. The contract used it later.
+
+@ 60 | Future of Blockchain | Scaling, privacy, digital currencies and an honest look at the open questions. | layer 2, rollup, CBDC, zero-knowledge, digital rupee, scalability | | 57,58,78
+I Bitcoin's main chain handles about seven payments a second. India's UPI handles thousands. If shared ledgers are to matter in daily life, something has to change. // This chapter looks at the main directions of work, and at the reasons to be both curious and cautious.
+O Explain the scaling trade-off ; Describe rollups and zero-knowledge proofs simply ; Compare public chains with digital currencies issued by central banks
+S The trilemma | Designers want a chain that is *decentralised*, *secure* and *fast*. It is easy to get two. If every node checks every payment, speed is limited by an ordinary computer. If only big machines take part, fewer people can check. This tension is often called the **blockchain trilemma**. It is a rule of thumb, not a proven law.
+S Layers on top | **Rollups** process thousands of transactions elsewhere and post a compressed summary to the main chain. *Optimistic* rollups assume the summary is right and allow a period for challenges. *Zero-knowledge* rollups attach a short mathematical proof that it is right. Payment channels such as Lightning let two people update a balance privately and settle only at the end.
+S Governments and doubts | A **central bank digital currency** is official money in digital form. India began testing the digital rupee in 2022. It need not use a blockchain, and it raises its own questions about privacy. Wider uses such as land records and supply chains have a mixed history, since a ledger cannot tell whether the first entry was honest. Quantum computers are a further challenge, because today's signatures would have to be replaced.
+H 2016 | The Lightning Network paper describes off-chain payment channels.
+H 2020 | The Bahamas launches the Sand Dollar, an early national digital currency.
+H 2022 | The Reserve Bank of India begins digital rupee pilots.
+H 2024 | Ethereum's Dencun upgrade cuts the cost of posting rollup data.
+C Why batching helps
+: 1 payment posted alone            say 100 units of space
+: rollup of 1,000 payments
+:   compressed data   1,000 x 12  = 12,000
+:   proof or overhead              = 500
+:   per payment                    = 12.5 units, eight times less
+: (round numbers, for illustration)
+P Judge a proposal | Find a news story about a blockchain project ; Ask who writes to the ledger and whether they distrust each other ; Ask who would fix a wrong entry ; Ask what happens if the company behind it closes ; Write a verdict: blockchain, database or paper
+A Stablecoins are used for some cross-border payments ; Zero-knowledge proofs are being tried for age checks and identity ; Several central banks test links between national payment systems
+T Trilemma = The difficulty of being decentralised, secure and fast at once.
+T Rollup = A system that processes transactions off the main chain and posts a summary to it.
+T Central bank digital currency = Digital money issued directly by a central bank.
+T Stablecoin = A token designed to keep a steady value, usually against a national currency.
+K What does a zero-knowledge rollup prove? | That the new state follows correctly from the old one and the batch of transactions.
+K Why can a ledger not fix false input? | It records what it is told. Checking the real world needs inspectors, sensors or courts.
+Q Which three goals form the trilemma? | Decentralisation, security, speed | Price, profit, volume | Privacy, colour, size | Privacy, price stability, low energy | Improving one tends to strain the others.
+Q How does an optimistic rollup catch errors? | A challenge period | A government office | A longer hash | It cannot | Anyone may submit evidence that a summary is wrong.
+Q Who issues a central bank digital currency? | The central bank | Miners | An app store | Its users | It is official money.
+Q A supply chain ledger says that mangoes are organic. What does the blockchain prove? | That the entry was not altered later | That the mangoes are organic | That an inspector has visited the farm | That the price is fair | The claim is only as good as whoever entered it.
+Q Why do quantum computers matter here? | They could break current signature schemes | They could mine every remaining coin at once | They delete blocks | They slow the network | Chains will need quantum-resistant signatures.
+X A chain handles 15 payments a second. How many can it do in a day? | 15 × 86,400 = 1,296,000.
+X Give one benefit and one privacy risk of a digital rupee. | Benefit: instant settlement in official money, even without a bank account. Risk: records of small purchases could be visible to authorities unless the design limits it.
+M Work on scaling, proofs and official digital money continues, and some of it is promising. The lasting questions are who must be trusted, who corrects mistakes and whether a simpler tool would do.
+Y Speed, openness and safety pull against each other ; Rollups move work off the chain ; Ask what problem is being solved before choosing the tool
+R Vitalik Buterin, An Incomplete Guide to Rollups ; Reserve Bank of India, Concept Note on Central Bank Digital Currency, 2022 ; Bank for International Settlements, CBDC survey papers
+N u crowd 0.4,1.5 Thousands of users | Each makes small payments.
+N r funnel 4.4,1.5 Rollup | Gathers and compresses them.
+N p signed 7,3.6 Proof | Shows that the sums were done correctly.
+N c block 9.8,1.5 Main chain | Slow, checked by many.
+N d chart 4.4,3.9 Direct route | About 7 to 15 a second.
+G u>d=one by one, d>c=slow | The bottleneck | If everyone writes to the main chain, it fills up and fees rise.
+G u>r=payment, u>r=payment, u>r=payment | Gather | A rollup processes payments away from the chain.
+G r>p=prove | Prove | It produces a short proof that every balance was updated correctly.
+G r>c=summary, p>c=proof, c | Settle | The main chain checks one proof in place of a thousand payments.

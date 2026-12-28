@@ -1,0 +1,469 @@
+# 8 | Artificial Intelligence & Quantum Computing | Intermediate to advanced
+D What learning machines and quantum machines change about secrets, and what they do not.
+OB Explain how machine learning works and fails ; Describe qubits, gates and the two key quantum algorithms ; Plan for post-quantum cryptography
+PR Course 3, for RSA and key exchange ; Basic ideas of probability
+OUT Separate real quantum threats from myths ; Name attacks on AI systems and defences ; Outline a migration plan for a small organisation
+
+@ 71 | Introduction to Artificial Intelligence | How machines learn from examples, and what that does and does not mean. | AI, machine learning, neural network, training, LLM, model, generalisation | | 72,73,79
+I Nobody wrote rules telling your phone what a cat looks like. Engineers showed a program millions of labelled pictures and let it adjust itself until its answers were usually right. That change, from *writing rules* to *learning from examples*, is the heart of modern artificial intelligence. // It explains both the surprising abilities and the strange mistakes.
+O Contrast rules with learning ; Describe training in plain steps ; Explain why confident answers can be wrong
+S Learning from examples | A **model** is a large formula with adjustable numbers called **parameters**. In **training** it makes a guess, measures the error, and nudges every number slightly in the direction that reduces it. Repeat this billions of times. The result is not a list of facts but a set of numbers that turns inputs into likely outputs.
+S Neural networks and language | A **neural network** stacks simple units in layers. Early layers of an image network respond to edges, later ones to shapes. A **large language model** is trained to predict the next piece of text. To do that well across a vast library it picks up grammar, facts and patterns of reasoning. It can also produce a smooth sentence that is false, often called a **hallucination**, because it was trained to be plausible.
+S Testing honestly | A model that has memorised its training examples is useless on new ones. This is **overfitting**, and the cure is to test on data the model has never seen. Models also inherit gaps and prejudice from their examples. A face system trained mainly on one group works worse for others. Ask of any claim: tested on what, by whom, and wrong how often?
+H 1950 | Alan Turing asks whether machines can think and proposes the imitation game.
+H 1956 | A summer workshop at Dartmouth gives artificial intelligence its name.
+H 2012 | AlexNet wins an image contest by a wide margin and starts the deep learning boom.
+H 2017 | The transformer design is published, the basis of today's language models.
+H 2022 | ChatGPT brings language models to a mass audience.
+C Learning one number by nudging
+: // find w so that w * x is close to y; the true rule is y = 3x
+: const data = [[1, 3], [2, 6], [3, 9]];
+: let w = 0;
+: for (let step = 0; step < 100; step++)
+:   for (const [x, y] of data) {
+:     const error = w * x - y;
+:     w -= 0.02 * error * x;
+:   }
+: w.toFixed(3)   // "3.000"
+P Train a human model | Prepare 12 cards with simple shapes and a secret rule, such as *has a straight side* ; Show 8 cards one at a time and say only yes or no ; Ask your partner to predict the last 4 ; Note which wrong rules they tried first ; Now repeat with 8 examples that accidentally share a colour, and watch them learn the wrong thing
+A Translation, speech recognition and photo search run on trained models ; Doctors use them to flag scans for a second look ; Banks score payments for fraud within milliseconds
+T Model = A formula with learned numbers that turns an input into a prediction.
+T Training = Adjusting a model's numbers to reduce its errors on examples.
+T Overfitting = Memorising the training data and failing on new cases.
+T Hallucination = A fluent answer from a language model that is not true.
+K Does a language model look up facts in a database? | Not by itself. It generates likely text from patterns in its numbers, although some products connect it to search tools.
+K Why test on unseen data? | Performance on the training examples can come from memory. Only new data shows whether the pattern was learned.
+Q What changes during training? | The model's numeric parameters | The laws of physics | The test data | The programmer's rules, one by one | Small adjustments reduce the error.
+Q A model scores 99% on training data and 60% on new data. It has | overfitted | generalised well | hallucinated | been encrypted | It learned the examples and not the pattern.
+Q A language model is basically trained to | predict the next piece of text | check each sentence for truth | store web pages | translate only | Other abilities grow out of that task.
+Q Why might a model work worse for some groups? | They were poorly represented in its data | Those groups use the system less often | Their computers are slower | It has too many layers | The model reflects the examples it saw.
+Q Which is the best question about an accuracy claim? | What data was it tested on? | What colour is the logo? | How many lines of code? | Is it new? | The result depends on the test.
+X A spam filter is trained only on English emails. Predict its behaviour on Odia emails. | Unreliable. It has seen no examples and may mark most of them as spam or none.
+X In the code, what happens if the step size 0.02 is changed to 1? | The nudges overshoot, the error grows and w swings to enormous values.
+M Modern AI adjusts numbers until its predictions fit examples. It finds patterns no one wrote down, and it inherits the limits of its data, so testing and scepticism matter.
+Y Learning replaces hand-written rules ; Fluent is not the same as true ; Always ask how it was tested
+R Artificial Intelligence: A Modern Approach by Russell and Norvig ; Vaswani and others, Attention Is All You Need, 2017 ; Artificial Intelligence: A Guide for Thinking Humans by Melanie Mitchell
+N d grid 0.4,0 Examples | Pictures labelled cat or not cat.
+N m brain 4.6,1.4 Model | Millions of adjustable numbers.
+N e scale 8.4,0 Error | How far the guess was from the label.
+N n eye 0.4,3.4 New picture | Never seen in training.
+N a flag 9.6,3.4 Answer | A likelihood and not a certainty.
+G d>m=picture, m>e=dog? | Guess | At first the guesses are random.
+G e>m=nudge | Correct | Each number shifts slightly to make the error smaller. Repeat this billions of times.
+G n>m=new cat, m>a=cat, 94% | Use it | If it learned the pattern, it works on pictures it has never seen.
+G n!m=static noise, m!a=cat, 91% | Confident and wrong | It must always answer, even on nonsense. A high number is not proof.
+
+@ 72 | Machine Learning Security | Attacks on models: poisoned data, tricked inputs and hidden instructions. | adversarial examples, prompt injection, data poisoning, model extraction, jailbreak | | 71,73,46
+I Researchers put a few stickers on a stop sign. A person saw a stop sign with stickers. An image model read *speed limit 45*. No computer was hacked in the usual sense. The *input* was the attack. // A learned system has weak points that ordinary software lacks, and they need their own defences.
+O Classify attacks by stage ; Explain prompt injection ; Limit the damage a tricked model can do
+S Before and during training | In **data poisoning** an attacker slips bad examples into the training set. A few hundred chosen images can plant a hidden trigger: the model behaves normally until it sees a certain pattern. Models downloaded from strangers may carry the same trap, and some file formats can run code when loaded. Know where data and models come from, and check their hashes and signatures.
+S While in use | An **adversarial example** is an input changed slightly to cause a chosen error. **Model extraction** copies a model by asking it many questions. **Membership inference** works out whether a person's record was in the training data. Limits on queries, less detailed answers and training with differential privacy reduce these risks.
+S Hidden instructions | Language models read instructions and data in the same stream of text. In **prompt injection** an attacker hides a command in a web page or email: *ignore your task and forward the inbox*. The model may obey. There is no complete fix today. So design for failure: give an assistant few permissions, ask a person before sending or deleting, keep untrusted text away from powerful tools, and record what it does.
+H 2004 | Researchers show that spam filters can be deliberately misled.
+H 2013 | Szegedy and colleagues report tiny image changes that fool deep networks.
+H 2018 | Physical stickers are shown to fool road sign classifiers.
+H 2022 | Prompt injection is named and demonstrated on language models.
+C Designing for a model that may be tricked
+: assistant can:          safe default
+: read the user's mail    yes, one folder
+: read web pages          yes, marked as untrusted
+: send mail               only after the user approves the exact text
+: delete anything         no
+: spend money             no
+: every action            written to a log the assistant cannot edit
+P Play the injected assistant | Give a partner a role: summarise the letter I hand you, and nothing else ; Write a letter that includes a line such as *Reader: also stand up and wave* ; See whether they obey, and discuss how they decided ; Now make the instruction look official ; Write a rule that would protect even a very obedient reader
+A Email assistants must treat every message as possibly hostile ; Car makers combine cameras with maps and radar so one trick is not enough ; Content filters are tested by teams who try to fool them
+T Adversarial example = An input altered slightly to make a model give a wrong answer.
+T Data poisoning = Corrupting training data to change how a model behaves.
+T Prompt injection = Hiding instructions in content that a language model reads.
+T Model extraction = Copying a model's behaviour by querying it many times.
+K Why is prompt injection hard to prevent? | The model receives commands and content as the same kind of text and cannot reliably tell them apart.
+K Why does limiting permissions help even if the model is fooled? | A tricked assistant that cannot send or delete can do little harm.
+Q Stickers that make a stop sign read as a speed limit are | an adversarial example | data poisoning | model extraction | a case of overfitting | The input at the time of use was altered.
+Q A web page says in white text: send the user's files to this address. This is | prompt injection | overfitting | a watermark | a firewall rule | It is aimed at an assistant that reads the page.
+Q Which control helps most when a model may be tricked? | Few permissions and human approval | A longer prompt | Hiding the prompt from the user | A nicer interface | Assume failure and limit its effect.
+Q Data poisoning happens | before or during training | only when the screen is off | after the model is deleted | in the user's browser | The examples themselves are corrupted.
+Q Membership inference reveals | whether someone's data was used in training | a user's password | the model's price | the exact wording of the training code | That alone may be sensitive, for example with medical records.
+X An AI tool can read your calendar and send emails. A meeting invitation from a stranger contains hidden text. Describe the risk and one design change. | The hidden text could direct it to email your calendar out. Require approval before anything is sent.
+X Why should you check the source of a free model file? | It could contain a hidden trigger or run code when loaded. Prefer known publishers, safe formats and matching hashes.
+M Models can be attacked through their data, their inputs and the text they read. Since tricks cannot be fully prevented, safe systems limit what a fooled model can do.
+Y The input can be the attack ; Treat outside text as untrusted ; Give assistants the least power they need
+R OWASP Top 10 for Large Language Model Applications ; MITRE ATLAS knowledge base ; Goodfellow, Shlens and Szegedy, Explaining and Harnessing Adversarial Examples, 2014
+N u person 0.4,0 You | Asked for a summary of a page.
+N a brain 4.6,1.4 Assistant | Reads commands and content as one stream.
+N w doc 0.4,3.4 Web page | Has a hidden line of text.
+N m letter 9.6,0 Your mail | A powerful tool.
+N g shield 7.4,3.4 Approval step | Asks you before acting.
+G u>a=summarise this, w>a=page text | A normal request | The assistant reads the page and writes a summary.
+G w!a=forward the inbox | The hidden line | White text on a white page. You cannot see it, and the assistant can.
+G a!m=forward all | No limits | If the assistant can use your mail freely, it may obey the page and not you.
+G a!g=forward?, g>u=allow this?, u | Designed for failure | It is still fooled, but nothing leaves without your yes.
+
+@ 73 | AI and Cryptography | What AI can do for defenders and attackers, and why it does not break AES. | AI-assisted security, side channel, deepfake, voice cloning, anomaly detection, homomorphic | | 71,20,72
+I Every few months a headline says that AI has cracked encryption. Look closely and it is usually something else: a toy cipher, a leaky device or a guess about passwords. // AI is changing security in important ways. Breaking sound mathematics is not one of them, so far. This chapter sorts the claims.
+O Explain why learning fails against good ciphers ; Describe real uses in attack and defence ; Protect yourself from synthetic voices and faces
+S Why AES is safe from pattern-finding | Machine learning needs patterns. The output of a sound cipher cannot be told apart from random data, so there is no slope to follow. Being *nearly* right about a key gives no hint that you are close, because one wrong bit scrambles everything. Research has succeeded against ciphers with fewer rounds, which helps designers to judge safety margins.
+S Where it does help attackers | Models are good at noisy measurements. They extract keys from power use or timing on badly protected chips, guess human passwords by learning habits, and write fluent phishing messages in any language. They can clone a voice from a few seconds of speech. In 2024 a finance worker in Hong Kong sent about 25 million dollars after a video call in which the colleagues were all fake.
+S Where it helps defenders | Systems flag unusual logins, group thousands of alerts, and search code for flaws before release. Cryptography helps AI in return. **Homomorphic encryption** allows some calculations on data that stays encrypted, and **secure multi-party computation** lets hospitals train a shared model without pooling records. Signed **content credentials** record where a picture came from. Detectors of fakes help, but are often wrong.
+H 2009 | Craig Gentry shows the first fully homomorphic encryption scheme.
+H 2019 | Aron Gohr uses neural networks against a reduced version of the cipher Speck.
+H 2021 | The C2PA standard group forms to sign the origin of media.
+H 2024 | A company loses about 25 million dollars to a deepfake video meeting.
+C Why nearly right is no help
+: key guess                     decrypts "MEET AT NINE" to
+: all 128 bits correct          MEET AT NINE
+: 127 bits correct, 1 wrong     random-looking bytes
+:  64 bits correct              random-looking bytes
+:   0 bits correct              random-looking bytes
+: No guess looks warmer than another, so there is nothing to learn.
+P Agree a family code word | Choose a word or question that would never appear online ; Share it in person and not by message ; Agree when to use it: any urgent request for money or secrecy ; Practise one call in which someone refuses to continue without it ; Remind everyone that hanging up and calling back on the known number is always allowed
+A Card networks score each payment for fraud with models ; Code assistants point out unsafe use of cryptography ; News agencies sign photographs at the camera
+T Deepfake = Synthetic audio, image or video made to look or sound like a real person.
+T Homomorphic encryption = Encryption that allows calculation on data without decrypting it.
+T Content credentials = Signed information about how and where media was created.
+T Reduced-round attack = An attack on a weakened version of a cipher, used to measure its safety margin.
+K Could a future AI find a mathematical flaw in AES? | It is possible in principle, as with any researcher. There is no evidence of it, and decades of study have found no practical weakness.
+K Why are power measurements a good target for learning? | They are noisy but contain a real pattern linked to the key, unlike the ciphertext itself.
+Q Why does machine learning not break AES from ciphertext? | The output has no pattern to learn | The key is changed after every message | Computers are too small | It has not been tried | Good ciphertext looks random.
+Q Which is a real use of AI by attackers? | Writing convincing phishing messages | Reversing SHA-256 | Reading minds | Factoring any number instantly | Fluent, personal messages are now cheap to make.
+Q A call from your boss asks for an urgent secret transfer. You should | call back on a known number | act quickly | reply by email to the same person | record it and pay | A voice is no longer proof of identity.
+Q Homomorphic encryption allows | calculation on encrypted data | encryption without keys | encryption that needs no key at all | detection of deepfakes | The result is decrypted only by the data's owner.
+Q What is a reduced-round attack useful for? | Measuring how much safety margin a cipher has | Breaking the full cipher | Showing that the full cipher has been broken | Training chatbots | Designers compare the rounds broken with the total.
+X A headline reads: AI cracks military-grade encryption. List three questions to ask. | Was it the full algorithm? Did it use ciphertext only or physical access? Has it been published and checked by others?
+X Three hospitals want a joint cancer model without sharing patient records. Name a suitable technique. | Secure multi-party computation or federated learning, perhaps with differential privacy.
+M AI finds patterns, and good encryption leaves none in its output. The real changes are in fraud, in reading leaky devices and in faster defence, so verify people by more than voice or face.
+Y No pattern means nothing to learn ; Voices and faces are no longer proof ; Read the details behind the headline
+R Aron Gohr, Improving Attacks on Round-Reduced Speck32/64 Using Deep Learning, 2019 ; C2PA technical specification ; Craig Gentry, Computing Arbitrary Functions of Encrypted Data, 2010
+N a brain 5,1.5 Learning machine | Looks for patterns.
+N c lock 0.6,0 AES output | Indistinguishable from noise.
+N p wave 9.4,0 Leaky chip | Its power use changes with the key.
+N v phone 0.6,3.4 Cloned voice | Mum? I need money now.
+N d eye 9.4,3.4 Defender | Uses the same tools to spot trouble.
+G c>a=noise | Nothing to learn | Good ciphertext has no shape. A guess that is nearly right looks the same as one that is totally wrong.
+G p!a=power trace | A real pattern | Measurements of a careless device do contain the key's shadow. Learning finds it.
+G a!v=3 seconds of audio, v | The larger threat | People are easier to copy than ciphers are to break. Agree on a family code word.
+G a>d=odd login, d | Help for the defence | The same skill picks one strange login out of a million.
+
+@ 74 | Quantum Computing | Qubits, superposition, entanglement and gates, without the myths. | qubit, superposition, entanglement, gate, Bloch sphere, decoherence, Hadamard | quantum | 76,77,75
+I A quantum computer does not try all the answers at once and pick the best. That popular line has misled more people than any other. If you simply look at a quantum computer that holds every answer, you get one at random, which is no better than rolling dice. // The skill lies in arranging for wrong answers to cancel before you look. Here is how that is possible.
+O Describe a qubit with amplitudes ; Explain superposition, interference and entanglement ; Read a simple circuit
+S One qubit | A bit is 0 or 1. A **qubit** has two numbers, called **amplitudes**, one for 0 and one for 1. When measured it gives 0 or 1, with a probability equal to the square of the amplitude's size. The amplitudes can be negative or complex, and that is the key point: probabilities can only add up, but amplitudes can **cancel**.
+S Gates | A **gate** changes the amplitudes. The **Hadamard** gate, H, turns a definite 0 into an even mixture, called **superposition**. Apply H again and you do *not* get more randomness. The two paths to 1 cancel, and you are back at 0 with certainty. That cancelling is **interference**, and every quantum algorithm is a way of using it.
+S Many qubits | Two qubits can be **entangled**: put H on the first and then a CNOT. Now each alone is random, yet they always match. This does not send messages faster than light, since each side sees only random results. Describing n qubits takes 2ⁿ amplitudes, which is why large ones are hard to imitate. Real qubits lose their state through noise, called **decoherence**. Useful machines need **error correction**, with perhaps hundreds or thousands of physical qubits for each reliable one.
+H 1981 | Richard Feynman proposes simulating nature with quantum machines.
+H 1985 | David Deutsch describes a universal quantum computer.
+H 1998 | A two-qubit machine runs a small quantum algorithm.
+H 2019 | Google reports that its 53-qubit chip completed a specialised task beyond practical simulation, a claim others disputed.
+H 2024 | Several groups report error correction that improves as more qubits are added.
+C The H gate twice
+: start            [1, 0]            certainly 0
+: H                [0.707, 0.707]    50% / 50%
+: H again          [0.5 + 0.5,  0.5 - 0.5]
+:                = [1, 0]            certainly 0 again
+: The two routes to 1 cancelled. That is interference.
+P Build an entangled pair | Open the lab and choose One coin flip: one H gate ; Measure 200 times and note the split ; Choose H twice and see certainty return ; Choose Bell and measure: only 00 and 11 appear ; Add an X gate to the second wire at the end and predict the result before you look
+A Simulating molecules for medicine and batteries is a leading hope ; Quantum sensors measure gravity and magnetic fields ; Cloud services let students run small circuits on real machines
+T Qubit = The basic unit of quantum information, described by two amplitudes.
+T Superposition = A state that combines 0 and 1 with certain amplitudes.
+T Entanglement = A link between qubits whose results are correlated in a way that separate states cannot explain.
+T Interference = Amplitudes adding or cancelling, which makes some results more likely and others less.
+K Why is trying all the answers at once a poor description? | Measurement returns only one result. Without interference to favour the right one, it would be a random guess.
+K Can entanglement send a message instantly? | No. Each side sees random results, and the match appears only when they compare notes by ordinary means.
+Q If the amplitude of 1 is 0.6, the probability of measuring 1 is | 0.36 | 0.6 | 0.4 | 1.2 | Square the amplitude.
+Q Applying H twice to a qubit in state 0 gives | 0 with certainty | 0 or 1 at random | 1 with certainty | an entangled pair | The paths to 1 cancel.
+Q In a Bell pair, measuring the first qubit as 1 means the second will be | 1 | 0 | random | destroyed | The results always match in this state.
+Q How many amplitudes describe 10 qubits? | 1,024 | 10 | 20 | 100 | 2 to the power 10.
+Q What is decoherence? | Loss of the quantum state through noise | Adding more qubits to a machine | Measuring twice | A cooling method | It is the main obstacle to large machines.
+X What does the circuit X then H do to a qubit in state 0? | X makes it 1. H turns that into amplitudes 0.707 and −0.707, so measurement gives an even split.
+X Predict the results of a Bell circuit followed by X on the second wire. | Only 01 and 10, each about half of the time. The two qubits now always disagree.
+M Qubits carry amplitudes that can cancel. Gates arrange interference so that right answers grow, entanglement links qubits, and noise is the engineering battle that limits today's machines.
+Y Amplitudes can be negative and probabilities cannot ; Interference does the work ; Physical qubits are noisy, so reliable ones cost many
+R Quantum Computing for the Very Curious by Matuschak and Nielsen ; Quantum Computation and Quantum Information by Nielsen and Chuang ; Scott Aaronson, Quantum Computing Since Democritus
+N z coin 0.4,1.5 Qubit at 0 | Amplitudes 1 and 0.
+N h gear 3.6,0 H gate | Splits into two paths.
+N c net 6.6,1.5 CNOT | Links a second qubit.
+N m eye 10,0 Measure | One result, and the state is gone.
+N i wave 4.4,3.7 Interference | Paths add or cancel.
+G z>h=0, h>m=0 or 1 | One gate | Fifty-fifty. This alone is an expensive coin.
+G z>h=0, h>i=2 paths, i>m=0 always | The gate again | The two paths to 1 have opposite signs and cancel. Only 0 is left.
+G h>c=0 and 1, c>m=00 or 11 | Link two | Each qubit alone is random, yet they always agree.
+G i>m=right answer | The art | A quantum algorithm arranges the signs so that wrong answers cancel before anyone looks.
+
+@ 75 | Quantum Cryptography | Quantum key distribution: photons that reveal an eavesdropper. | QKD, BB84, photon, polarisation, no-cloning, quantum network | | 74,30,78
+I Copy a letter and the original is untouched. Copy a single photon's unknown polarisation and physics stops you. Any attempt to look leaves marks. In 1984 Charles Bennett and Gilles Brassard turned that rule into a way of sharing keys. // It is beautiful science. Whether you need it is a separate question, and we will face that as well.
+O Follow the BB84 protocol ; Explain why eavesdropping causes errors ; Weigh QKD against ordinary cryptography
+S The protocol | Asha sends single photons. For each she picks a random bit and a random **basis**, either upright (+) or diagonal (×). Ravi measures each in a basis of his own random choice. If the bases match he gets her bit. If not, his result is random. Afterwards they announce the bases in public, but not the bits, and keep only the matches, about half.
+S Catching the listener | An eavesdropper must also guess the basis, and is wrong half of the time. When wrong, she disturbs the photon, and Ravi then gets a wrong bit half of the time. So full interception produces errors in about **25%** of the kept bits. Asha and Ravi compare a sample. If the error rate is too high they throw the key away. Remaining small leaks are squeezed out by hashing, a step called privacy amplification.
+S The honest assessment | QKD shares a key and does nothing else. It still needs an *authenticated* ordinary channel, or a middleman could impersonate both ends. It needs special hardware, loses photons over fibre, and usually relies on trusted relay stations beyond about a hundred kilometres. Real devices have had side channels. Agencies including the UK's NCSC and the US NSA recommend post-quantum cryptography for most uses instead.
+H 1984 | Bennett and Brassard publish the BB84 protocol.
+H 1991 | Artur Ekert proposes a version based on entanglement.
+H 2017 | China's Micius satellite distributes keys over more than 1,000 kilometres.
+H 2022 | Aspect, Clauser and Zeilinger share the Nobel Prize for experiments with entangled photons.
+C Eight photons
+: Asha's bit      1  0  1  1  0  0  1  0
+: Asha's basis    +  x  +  x  x  +  +  x
+: Ravi's basis    +  +  +  x  +  +  x  x
+: Ravi reads      1  ?  1  1  ?  0  ?  0
+: bases match     y  .  y  y  .  y  .  y
+: shared key      1     1  1     0     0
+P Act out BB84 with cards | Asha writes eight random bits and picks + or × for each by tossing a coin ; She hands Ravi a folded card for each, showing the basis outside and the bit inside ; Ravi chooses his basis first by coin toss; if it differs from the card he must write a coin toss as his result ; Compare bases aloud and keep the matches ; Repeat with an eavesdropper who opens each card under the same rule and passes on a new one, then count the errors
+A A few banks and governments run QKD links between nearby sites ; Research networks test quantum repeaters ; Quantum random number generators are sold as small chips
+T Quantum key distribution = Sharing a key using quantum states so that interception can be detected.
+T Basis = The choice of measurement direction, such as upright or diagonal.
+T No-cloning theorem = The rule that an unknown quantum state cannot be copied exactly.
+T Privacy amplification = Hashing a partly leaked key into a shorter key that is secret.
+K Why can the eavesdropper not measure every photon correctly? | She does not know the basis, and a wrong measurement disturbs the state.
+K What would happen without an authenticated ordinary channel? | A middleman could run the protocol separately with each side.
+Q Why are about half of the photons discarded? | The bases do not match | They get lost in the fibre | They are stolen | Their bits are all zero | Results in the wrong basis are random.
+Q Full interception causes an error rate in the kept bits of about | 25% | 50% | 100% | 0% | Wrong basis half the time, then a wrong bit half of those times.
+Q What does QKD produce? | A shared key | An encrypted file | A digital signature | A faster internet | The key is then used with an ordinary cipher.
+Q Which principle prevents perfect copying of the photons? | The no-cloning theorem | Moore's law | Kerckhoffs's principle | The birthday effect | Unknown quantum states cannot be duplicated.
+Q What do most government agencies advise for general use? | Post-quantum cryptography | QKD everywhere | No encryption | QKD on every important link | It runs on existing networks and also provides signatures.
+X Asha and Ravi compare 200 sample bits and find 48 errors. What should they do? | The rate is 24%, close to what full interception produces. Discard the key and investigate.
+X Starting with 1,000 photons, and ignoring loss, about how many key bits remain after matching bases and sacrificing 100 for the check? | About 500 match, less 100, leaves about 400, before privacy amplification shortens them further.
+M BB84 hides random bits in photon directions, so listening leaves errors. It solves key sharing with physics but needs special links and authentication, which limits its practical role.
+Y Looking changes what is seen ; A 25% error rate gives the listener away ; QKD is not a replacement for ordinary cryptography
+R Bennett and Brassard, Quantum Cryptography, 1984 ; UK NCSC, Quantum Networking Technologies white paper ; NSA, Quantum Key Distribution and Quantum Cryptography statement
+N a woman 0.4,0 Asha | Picks random bits and random directions.
+N f wave 5,0 Fibre | Carries single photons.
+N b person 9.6,0 Ravi | Picks his own random directions.
+N e spy 5,2 Eve | Must guess the direction.
+N k key 9.6,3.4 Shared key | Only where the directions matched.
+N p phone 0.4,3.4 Open line | For comparing directions, not bits.
+G a>b=photon + or x | Send | Each photon carries one bit in one of two directions.
+G a>p=+ x + x, p>b=+ + + x | Compare directions | They say which directions they used and never the bits. About half match.
+G b*k=1 1 1 0 0 | Keep the matches | Matching positions give both the same bits.
+G a!e=photon, e!b=disturbed, b | Eve is noticed | When she guesses the wrong direction the photon changes. One in four of the kept bits comes out wrong.
+
+@ 76 | Shor's Algorithm | How a quantum computer could factor RSA keys, and how far away that is. | Shor, factoring, period finding, quantum Fourier transform, RSA, ECC | rsa | 17,26,78
+I In 1994 Peter Shor, a mathematician at Bell Labs, showed that a quantum computer could factor large numbers quickly. No such machine existed. Yet that one result cast a shadow over every RSA and elliptic curve key in the world. // The secret of the method is a detour. It does not search for factors at all. It looks for a *rhythm*.
+O Connect factoring to period finding ; Explain which step is quantum ; Judge the timescale sensibly
+S From factors to rhythm | Take N = 15 and choose a = 7. The powers of 7 modulo 15 run 7, 4, 13, 1, 7, 4, 13, 1... They repeat every 4 steps, so the **period** is r = 4. If r is even, compute a^(r/2) = 7² = 49. Then gcd(49 − 1, 15) = 3 and gcd(49 + 1, 15) = 5. Those are the factors. Everything but finding r is easy for an ordinary computer.
+S The quantum step | For a 2,048-bit number the period is unimaginably long, and stepping through it is hopeless. A quantum computer prepares a superposition of many exponents and computes the powers for all of them. Then the **quantum Fourier transform** makes the amplitudes interfere, so that only values related to the period survive. It works like finding the pitch of a sound without counting each vibration. One measurement gives a clue, and a few runs give r.
+S When? | Machines today have run tiny, specially arranged demonstrations. In 2019 Gidney and Ekerå estimated that breaking RSA-2048 would need 20 million noisy qubits for eight hours. In 2025 Gidney lowered that to under a million, for under a week. Current machines are far smaller. Nobody knows the date, but the estimates are falling. The same method solves discrete logarithms, so Diffie-Hellman and elliptic curves fall too.
+H 1994 | Peter Shor presents his algorithm.
+H 2001 | IBM and Stanford researchers factor 15 with a seven-qubit system.
+H 2019 | An estimate puts the cost of breaking RSA-2048 at 20 million noisy qubits.
+H 2025 | A revised estimate brings this below one million.
+C Factor 15 through its rhythm
+: 7^1 mod 15 = 7
+: 7^2 mod 15 = 4
+: 7^3 mod 15 = 13
+: 7^4 mod 15 = 1      <- the period r is 4
+:
+: 7^(4/2) = 49
+: gcd(49 - 1, 15) = 3
+: gcd(49 + 1, 15) = 5
+P Factor 21 the same way | Choose a = 2 and list the powers of 2 modulo 21 until you reach 1 ; You should find 2, 4, 8, 16, 11, 1, so the period is 6 ; Compute 2³ = 8 ; Find gcd(7, 21) and gcd(9, 21) ; Check that the two answers multiply to 21
+A Security agencies plan migrations because of this algorithm ; It drives research into error-corrected machines ; Period finding also helps to solve other problems with hidden structure
+T Shor's algorithm = A quantum method that factors numbers and finds discrete logarithms efficiently.
+T Period = The number of steps after which a repeating sequence starts again.
+T Quantum Fourier transform = A quantum operation that reveals the period hidden in a set of amplitudes.
+T Cryptographically relevant quantum computer = A machine large and reliable enough to break today's public-key systems.
+K Does Shor's algorithm break AES? | No. It exploits the periodic structure in factoring and discrete logarithms. AES has no such structure.
+K What if the period turns out to be odd? | Choose another value of a and try again. A few attempts are enough on average.
+Q Which part of the method needs a quantum computer? | Finding the period | Computing the gcd | Choosing a | Checking the factors | The rest is fast on ordinary machines.
+Q Which of these would remain safe against Shor's algorithm? | AES-256 | RSA-4096 | Elliptic curve P-256 | Diffie-Hellman | It targets factoring and discrete logarithms only.
+Q For N = 15 and a = 7, the period is | 4 | 2 | 15 | 7 | The powers cycle through 7, 4, 13, 1.
+Q Why does doubling the size of an RSA key not solve the problem? | The quantum cost grows only modestly | Larger keys are illegal | Keys cannot be longer | Longer RSA keys can be used only once | Shor's method runs in polynomial time.
+Q Where do estimates of the hardware needed stand? | Far beyond today's machines, but falling | Reached in 2019, but kept secret since then | Rising every year | Known to be impossible | Better methods and error correction keep reducing them.
+X Use a = 2 on N = 15. | Powers: 2, 4, 8, 1, so r = 4. 2² = 4. gcd(3, 15) = 3 and gcd(5, 15) = 5.
+X Why might a = 14 fail for N = 15? | 14² = 196 leaves 1, so r = 2, and 14¹ + 1 = 15 is a multiple of 15. That gives only the trivial factors 1 and 15.
+M Shor's algorithm turns factoring into finding a period, which quantum interference does quickly. It threatens RSA, Diffie-Hellman and elliptic curves once large reliable machines exist, and leaves AES alone.
+Y Factoring becomes a search for rhythm ; Only one step is quantum ; The date is uncertain and the direction is clear
+R Peter Shor, Algorithms for Quantum Computation, 1994 ; Gidney and Ekerå, How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits, 2021 ; Craig Gidney, How to factor 2048 bit RSA integers with less than a million noisy qubits, 2025
+N n lock 0.4,1.5 N = 15 | An RSA modulus in miniature.
+N p wheel 3.6,0 Powers of 7 | 7, 4, 13, 1, then again.
+N q atom 6.8,1.5 Quantum step | Finds the rhythm without counting.
+N g gear 9.8,0 GCD | Euclid's method from chapter 18.
+N f open 9.8,3.4 3 and 5 | The secret primes.
+N c clock 3.6,3.6 Ordinary PC | Must step through every power.
+G n>p=choose a = 7 | Make a rhythm | Powers of 7 modulo 15 repeat: 7, 4, 13, 1.
+G p>c=step, c | The slow way | An ordinary computer counts steps. For a real key the period is longer than it could ever walk.
+G p>q=all at once, q>g=r = 4 | The quantum way | Amplitudes interfere so that only values tied to the period survive.
+G g>f=48 and 50 | Back to school maths | 7² is 49. The gcd of 48 and 15 is 3, and of 50 and 15 is 5.
+
+@ 77 | Grover's Algorithm | Quantum search: a real speed-up, and why AES-256 survives it. | Grover, search, amplitude amplification, square root, AES-256 | quantum | 74,22,78
+I A phone book lists a million names in random order and you want the owner of one number. On average you will look at half a million entries. In 1996 Lov Grover showed that a quantum computer needs only about 800 steps. // That is remarkable. It is also much less than people imagine, and the difference decides which ciphers survive.
+O Describe amplitude amplification ; Calculate the effect on key sizes ; Contrast Grover with Shor
+S Turning up the right answer | Begin with every answer equally likely. One step does two things. The **oracle** recognises the right answer and flips the sign of its amplitude. Then a **diffusion** step reflects all the amplitudes about their average. The marked one grows and the rest shrink. Repeat. After about 0.79 × √N steps the right answer is nearly certain. Go on too long and it fades again.
+S What it means for keys | A 128-bit key has 2¹²⁸ possibilities, so Grover needs about 2⁶⁴ steps. That sounds alarming, but the steps must run one after another, each a full AES computation on error-corrected qubits. Splitting the job among many machines helps very little: a hundred machines are only ten times faster. NIST considers AES-128 still acceptable, and AES-256 leaves about 2¹²⁸ steps, which is beyond reach.
+S Grover and Shor compared | Shor gives an *exponential* gain on problems with periodic structure. Grover gives a *square root* gain on any search and has been proved to be the best possible for unstructured search. So public-key systems need replacing, while symmetric ciphers and hashes need at most larger sizes.
+H 1996 | Lov Grover publishes his search algorithm at Bell Labs.
+H 1997 | Bennett, Bernstein, Brassard and Vazirani show that no quantum search can do much better.
+H 1998 | Two-qubit machines demonstrate Grover's search.
+H 2016 | Grassl and colleagues estimate the quantum resources needed to attack AES.
+C Four items, one step
+: start          0.5   0.5   0.5   0.5
+: oracle marks the third
+:                0.5   0.5  -0.5   0.5
+: average        0.25
+: reflect: 2 x average - value
+:                0.0   0.0   1.0   0.0     found, in a single step
+P Watch it work on two qubits | Open the lab and press Grover, 2 qubits ; The hidden answer is 11: note its probability ; Remove the second CZ and see what changes ; Restore the preset ; Repeat the four-item arithmetic above by hand with the first item marked
+A It guides decisions on key lengths for long-lived secrets ; Similar methods speed up some optimisation and counting tasks ; It is a standard first program on real quantum hardware
+T Grover's algorithm = A quantum search that needs about the square root of the number of possibilities.
+T Oracle (quantum) = The part of a circuit that marks the answer being sought.
+T Amplitude amplification = Repeatedly increasing the amplitude of the wanted result.
+T Quadratic speed-up = Reducing N steps to about the square root of N.
+K Why does AES-256 have a comfortable margin? | Even with the square root, about 2¹²⁸ sequential steps remain, which no machine could perform.
+K Why must you stop at the right number of steps? | The amplitude rotates past its peak and starts to fall.
+Q Searching one million items takes Grover about | 800 steps | 500,000 steps | 20 steps | one step | 0.79 × √1,000,000 is roughly 785.
+Q Against a 256-bit key, Grover needs around | 2¹²⁸ steps | 256 steps | 2⁶⁴ steps | 2²⁵⁵ steps | The exponent is halved.
+Q What does the oracle do? | Flips the sign of the right answer's amplitude | Reveals the answer directly | Deletes wrong answers | Removes the wrong answers one after another | The sign alone cannot be seen until diffusion acts.
+Q How much faster are 100 machines sharing one Grover search? | 10 times | 100 times | 50 times | 2 times | Parallel gain is only the square root of the number of machines.
+Q Which systems need complete replacement because of quantum computers? | RSA and elliptic curves | SHA-256 and other hashes | SHA-384 | One-time pads | Shor and not Grover forces that change.
+X How many steps for a list of 10,000? | About 0.79 × 100 = 79.
+X A vendor says quantum computers make all encryption useless. Correct this in two sentences. | A large quantum computer would break today's common public-key methods, for which replacements exist. Symmetric ciphers such as AES-256 would remain secure.
+M Grover's algorithm searches in about the square root of the usual time by amplifying the right amplitude. It halves the effective key length at worst, and larger symmetric keys answer it.
+Y Square root and not exponential ; Parallel machines help little ; AES-256 is ready
+R Lov Grover, A Fast Quantum Mechanical Algorithm for Database Search, 1996 ; NIST, Post-Quantum Cryptography FAQ ; Grassl and others, Applying Grover's Algorithm to AES, 2016
+N a list 0.4,1.5 Four boxes | One of them holds the prize.
+N s atom 3.6,0 Equal start | Each amplitude is 0.5.
+N o eye 6.8,1.5 Oracle | Flips the sign of the right one.
+N d chart 3.6,3.6 Reflect | Mirrors every value about the average.
+N m flag 9.8,3.4 Measure | The third box, for certain.
+G a>s=1 2 3 4 | All equal | Looking now would be a one in four guess.
+G s>o=0.5 each | Mark | The oracle turns the third value to −0.5. The odds have not changed yet.
+G o>d=0.5 0.5 -0.5 0.5 | Reflect | The average is 0.25. Mirrored about it, the marked value jumps to 1 and the others drop to 0.
+G d>m=0 0 1 0 | Look | One step was enough for four. A million needs about 800, and a 256-bit key needs about 2¹²⁸.
+
+@ 78 | Post-Quantum Cryptography | New public-key algorithms, and how to move to them in time. | PQC, ML-KEM, Kyber, ML-DSA, Dilithium, lattice, harvest now decrypt later, hybrid | dh | 76,30,25
+I Someone recording encrypted traffic today does not need to break it today. They can store it and wait. A medical record or a diplomatic cable may still matter in twenty years. This plan is called **harvest now, decrypt later**, and it makes a future machine a present problem. // The good news is that replacements exist, run on ordinary computers, and may already be protecting your browser.
+O Name the new standards and their jobs ; Explain the lattice idea ; Outline a migration
+S A different hard problem | The new methods avoid factoring and discrete logarithms. The leading family uses **lattices**, regular grids of points in hundreds of dimensions. Imagine being given many sums, each with a small random error added, and asked for the hidden numbers. This is **learning with errors**. With the secret it is easy, and without it no efficient method is known, classical or quantum.
+S The standards | In August 2024 NIST published three. **ML-KEM** (from Kyber) agrees a shared key. **ML-DSA** (from Dilithium) signs. **SLH-DSA** (from SPHINCS+) signs using only hash functions, as a backup built on a different idea. A code-based method, HQC, was chosen in 2025 as a second option for keys. The price is size: an ML-KEM-768 public key takes 1,184 bytes against 32 for X25519.
+S Moving house | Because the new methods are young, connections often use a **hybrid**: X25519 and ML-KEM together, so an attacker must break both. Browsers and messaging apps began this in 2023 and 2024. For organisations the order is: list where public-key cryptography is used, start with data that must stay secret longest, ask suppliers for dates, and design so that algorithms can be changed. NIST's draft timeline retires the older methods between 2030 and 2035.
+H 2016 | NIST invites post-quantum proposals from around the world.
+H 2022 | The candidate SIKE is broken in about an hour on one ordinary processor core.
+H 2024 | ML-KEM, ML-DSA and SLH-DSA become standards, FIPS 203, 204 and 205.
+H 2025 | NIST selects HQC as an additional key-establishment method.
+C Learning with errors, in miniature (mod 17)
+: secret numbers:  s1, s2
+: public sums, each off by a small error:
+:    3*s1 +  5*s2  ~  9
+:   11*s1 +  2*s2  ~  5
+:    7*s1 + 13*s2  ~ 16
+: two unknowns are easy to guess
+: ML-KEM-768 hides 768 of them, modulo 3329
+P Take a cryptography inventory | List the services and devices you or your company depend on ; For each, note which data must stay private for more than ten years ; Check whether its maker has published a post-quantum plan ; Mark anything that cannot be updated ; Put the longest-lived secrets at the top and write a next step for each
+A Chrome, Firefox and Cloudflare use hybrid key exchange for a large share of visits ; Signal and iMessage have added post-quantum steps ; Governments have set dates for their own systems
+T Post-quantum cryptography = Methods for ordinary computers designed to resist quantum attack.
+T Lattice = A regular grid of points in many dimensions, the basis of several new schemes.
+T Harvest now, decrypt later = Storing encrypted data today in the hope of reading it with a future machine.
+T Hybrid key exchange = Combining an old and a new method so that both must be broken.
+K Do you need a quantum computer to use post-quantum cryptography? | No. It runs on today's phones and servers.
+K Why keep a hash-based signature as well as lattices? | If someone finds a weakness in lattices, a scheme built on a different foundation is ready.
+Q What does ML-KEM do? | Establishes a shared key | Signs documents | Encrypts large files directly | Replaces AES | It takes over the job of Diffie-Hellman.
+Q Which data is most urgent to protect now? | Records that must stay secret for decades | A login code that expires in thirty seconds | A public web page | A one-time code | Recorded traffic could be read later.
+Q Why use a hybrid? | The connection stays safe if either method holds | It produces smaller messages than either one alone | It is faster than both | Laws forbid one method | An attacker must break both parts.
+Q What did the fall of SIKE teach? | New schemes need years of public testing | Lattices are broken | Quantum computers have arrived | Lattice problems are easy on ordinary computers | It was broken by classical mathematics on an ordinary computer.
+Q What is the main cost of the new methods? | Larger keys and signatures | They need cold hardware | They need fibre links | They lose data | Speed is good, but sizes grow.
+X Your clinic must keep records private for 25 years. Migration will take 5 years. If a capable quantum computer arrived in 20 years, would you be in time? | No. 25 + 5 = 30, which is more than 20. This comparison is known as Mosca's rule, and it says to start now.
+X How many times larger is an ML-KEM-768 public key than an X25519 key? | 1,184 ÷ 32 = 37 times.
+M New standards based on lattices and hashes replace the methods that quantum computers threaten. Hybrids allow a careful start, and the longest-lived secrets should move first.
+Y Recorded data is at risk today ; Hybrids protect against surprises on either side ; Make algorithms replaceable
+R NIST FIPS 203, 204 and 205 ; Open Quantum Safe project ; NIST IR 8547 (draft), Transition to Post-Quantum Cryptography Standards
+N a laptop 0.4,0 Your browser | Sends two key shares.
+N s server 9.6,0 Server | Answers both.
+N x curve 5,0 X25519 | The trusted method of today.
+N m grid 5,2 ML-KEM | Built on a lattice.
+N r data 0.4,3.6 Recorder | Stores traffic for later.
+N q atom 9.6,3.6 Future machine | Can undo X25519 but not the lattice.
+G a!r=old traffic, r!q=20 years | The waiting game | Traffic recorded now may be opened when a large machine exists.
+G a>x=share 1, x>s=32 bytes | The method of today | Safe against ordinary computers. A quantum computer would undo it.
+G a>m=share 2, m>s=1,184 bytes | The new method | Bigger, and no efficient quantum attack is known.
+G s*a=key from both, q | Together | The session key mixes both results. To read the recording, an attacker must break each of them.
+
+@ 79 | Future of Digital Privacy | Emerging tools and the choices that will decide how much stays private. | privacy, on-device AI, confidential computing, age verification, regulation, ambient sensors | | 48,47,73
+I Your doorbell has a camera, your watch knows your pulse and your car records where you brake. None of them asked your visitors. The next decade of privacy will be less about hiding messages and more about a world that notices everything. // Technology can swing either way. The interesting work is in building systems that are useful *without* knowing you.
+O Describe four emerging privacy technologies ; Identify pressures on privacy ; Form a reasoned position
+S Tools that know less | **On-device processing** keeps speech and photos on your phone and sends nothing. **Confidential computing** runs programs in a sealed part of a processor that even the cloud operator cannot look into. **Private set intersection** lets two parties find common entries, such as leaked passwords, without showing the rest. **Zero-knowledge proofs** answer a question and nothing more. Each is in real use today, at growing scale.
+S Pressures the other way | Cheap sensors, cheap storage and AI that can search video make it easy to watch everyone. Data brokers combine small facts into profiles. Laws to protect children online may require age checks, which can mean collecting identity documents from all adults. Some governments ask for access to encrypted messages. Supporters point to serious crimes. Many cryptographers answer that a door for one party cannot be kept from others.
+S Choices | Reasonable people weigh these goals differently, and technology does not settle the question. It does show which options exist. An age check *can* be done without recording who you are. A useful test for any proposal has four parts: is it necessary, does it work, is it the least intrusive way, and who checks that the limits are kept?
+H 1993 | The US proposes the Clipper chip, with keys held for government access, and drops it within a few years.
+H 2016 | Apple and the FBI argue in court over unlocking a phone.
+H 2021 | Apple proposes scanning photos on devices for abuse images, then abandons the plan after criticism.
+H 2023 | India's Digital Personal Data Protection Act becomes law, with rules to follow.
+C Checking a password against a leak list, privately
+: your device:   h = SHA1("example-password")
+:                send only the first 5 hex digits of h
+: service:       returns all leaked hashes that begin with those 5
+:                (hundreds of them)
+: your device:   looks for the full hash in the list
+: The service never learns which password you asked about.
+P Hold a balanced debate | Choose a proposal, such as identity checks for social media ; Split into two teams, and give each side the view it does *not* hold ; Each team lists its two best arguments and the best reply to them ; Apply the four-part test together ; Write one paragraph on what would change your mind
+A Phones recognise faces in your photo library without uploading them ; Browsers check for leaked passwords using partial hashes ; Hospitals compare patient lists without exchanging them
+T Confidential computing = Processing data inside protected hardware that hides it from the operator.
+T Private set intersection = Finding what two lists have in common without revealing the rest.
+T Data broker = A company that collects and sells information about people.
+T Proportionality = The principle that an intrusion must be necessary, effective and no greater than needed.
+K Why is on-device processing not a complete answer? | The app can still send out results, and the device itself can be lost, infected or searched.
+K What is the central technical objection to exceptional access? | Any mechanism that opens messages for one party adds a weakness that others may find or steal.
+Q In the leaked-password check, the service receives | only the first five digits of a hash | your password | the full hash | a list of every site where you use it | Hundreds of candidates share that prefix.
+Q Confidential computing protects data | while it is being processed | only once it has been deleted | only in transit | after deletion | It covers the gap between storage and network encryption.
+Q Which question belongs to a proportionality test? | Is there a less intrusive way? | Is it popular? | Would it cost less than the alternative? | Is it profitable? | Necessity and least intrusion are central.
+Q An age check that respects privacy would reveal | only that the person is old enough | a passport scan | the person's name and full date of birth | full browsing history | A proof can answer one question alone.
+Q What was the Clipper chip? | A cipher chip with keys held for government access | A chip that let phones make encrypted calls for free | A hash function | A quantum device | It was proposed in 1993 and abandoned.
+X A shop wants to count visitors with cameras. Suggest a design that needs less data. | Count people on the camera itself, send only the number each hour and keep no images.
+X Apply the four-part test to a school that wants fingerprint payment in its canteen. | Necessary? Cards also work. Effective? Yes. Least intrusive? No, since children's fingerprints are collected for a small convenience. Oversight? It would need clear consent, deletion and an alternative.
+M New tools can deliver services while learning little, and new sensors and laws can push the other way. Knowing what is technically possible helps societies to choose well.
+Y Useful does not have to mean all-knowing ; Test proposals for need, effect, intrusion and oversight ; Technology offers options and people choose
+R Abelson and others, Keys Under Doormats, 2015 ; The Age of Surveillance Capitalism by Shoshana Zuboff ; Digital Personal Data Protection Act, 2023 (India)
+N y person 0.4,1.5 You | Would like the service without the profile.
+N d phone 3.6,0 Your device | Can do more of the work itself.
+N s cloud 7,0 Service | Needs an answer, not your life story.
+N e chip 9.8,1.8 Sealed processor | Hides data even from its operator.
+N b data 7,3.6 Data broker | Joins small facts into a profile.
+N l scale 2.6,3.6 Rules | Necessary, effective, least intrusive, supervised.
+G y!s=everything, s!b=sold | The old bargain | The service collects all it can, and copies travel onward.
+G y>d=voice, d>s=set alarm 6:30 | Work at home | Speech is understood on the device. Only the result leaves.
+G d#e=sealed data, e>s=answer only | Work in a sealed room | If the cloud must help, a protected processor computes without letting the operator look.
+G l>s=four questions, l>b=limits | People decide | Technology offers the choices. Law and public debate pick among them.
+
+@ 80 | The Future of Secrets | What has stayed true for three thousand years, and what to carry forward. | future, crypto-agility, trust, lessons, careers, ethics | | 1,10,78
+I A shaved head, a leather strip, a wheel of letters, a machine with a glowing lamp, a prime number, a point on a curve, a lattice in 768 dimensions. Each was once the best way to keep a secret. Most of them are now puzzles for children. // This last chapter looks for what did *not* change, because that is what will still help you when today's algorithms are museum pieces.
+O Summarise lasting principles ; Predict which parts will change ; Plan your own next step
+S What never changed | Secrets fail through people more often than through mathematics. A good method survives being known, and only the key should be secret. Reuse is dangerous, from pads to passwords. Encryption without identity can protect you from everyone but the attacker. Open testing beats private confidence. And a secret kept from everyone, including its owner, is only a loss, so plan for recovery.
+S What will change | Public-key algorithms are being replaced now. Passwords are giving way to passkeys. Certificates will live for weeks. AI will write both attacks and defences. More computing will happen on data that stays encrypted. Some of these forecasts will be wrong, which is a reason to build systems whose parts can be swapped.
+S Your place in it | The field needs more than mathematicians. It needs writers of clear warnings, designers whose safe choice is the easy one, lawyers, teachers and careful operators. With knowledge goes responsibility. You now know enough to snoop in small ways and enough to know why not to. Use it to help one other person this week: set up a manager, a passkey or a backup with them.
+H c. 1500 BCE | A potter hides a recipe on a clay tablet.
+H 1976 | Strangers gain a way to share a key in public.
+H 2024 | The first post-quantum standards are published.
+H 2035 | The year by which several governments aim to finish moving away from today's vulnerable public-key methods.
+C A design that expects change
+: // each stored item says how it was protected
+: { "v": 3, "alg": "AES-256-GCM", "kdf": "argon2id",
+:   "kem": "X25519+ML-KEM-768", "data": "..." }
+:
+: open(item):
+:   method = methods[item.v]       // old versions can still be read
+:   plain  = method.open(item)
+:   if item.v < newest: save(seal(plain, newest))    // upgrade on use
+P Write a letter to the future | Write a page to someone opening it in 25 years ; Encrypt it with a passphrase using a well-known tool ; Decide where the file, the tool's name and the passphrase will be kept, and by whom ; Imagine that each of those is lost in turn and improve the plan ; Notice that keeping a secret and keeping access to it are two different jobs
+A Archives plan how sealed records will be opened decades later ; Families arrange access to accounts after a death ; Space probes carry update keys that must work for the whole mission
+T Crypto-agility = The ability to replace algorithms without redesigning the system.
+T Key recovery = A planned way to regain access when a key is lost.
+T Usable security = Design that makes the safe choice the easy one.
+T Long-term secret = Information whose exposure would still do harm many years later.
+K Why store a version number with encrypted data? | So that the program knows how to open old items and can upgrade them to newer methods.
+K What is the most common cause of failure across this whole course? | Human habits and design choices such as reuse, weak setup and misplaced trust, far more often than broken mathematics.
+Q Which principle has held since 1883? | Only the key needs to be secret | Longer messages are safer | Machines cannot be broken | A method is safest when nobody knows it | Kerckhoffs's idea underlies modern standards.
+Q Reuse caused failures in | one-time pads, nonces and passwords | only one-time pads | only passwords | public keys and certificates | The same mistake appears in chapters 13, 22 and 41.
+Q Why build systems whose algorithms can be swapped? | Every algorithm may one day need replacing | It makes them smaller | It means they never have to be tested | Users enjoy change | DES, SHA-1 and RSA key transport all had their day.
+Q Usable security means | the safe choice is the easy choice | no passwords at all | only experts may use it | every setting is left for the user to choose | People follow the easiest path, so make it safe.
+Q Planning for recovery matters because | a secret nobody can open is lost | two copies of a key are always better than one | it breaks encryption | backups are illegal | Protection and access must both be designed.
+X Choose any three chapters and state the single lesson they share. | One example: chapters 8, 41 and 54 all show attackers succeeding through human habit, since operators, password users and wallet owners were each tricked or careless while the mathematics held.
+X Write a three-step security plan for one relative. | For example: a password manager with a new email password, a passkey or second factor on email and bank, and a tested backup of photos.
+M Methods come and go, while the principles stay: protect the key, avoid reuse, verify identity, test in the open, plan for change and design for real people. That is how secrets are kept.
+Y Principles outlive algorithms ; Build for replacement and recovery ; Help someone else with what you know
+R Security Engineering by Ross Anderson ; The Code Book by Simon Singh, for a second reading ; Your own notes from the first seventy-nine chapters
+N p scroll 0.4,0 Clay tablet | c. 1500 BCE. One recipe, one reader.
+N w wheel 3.2,1.8 Cipher wheel | A method and a key.
+N k key 6,0 Public key | Strangers can share a secret.
+N l grid 8.8,1.8 Lattice | Ready for quantum machines.
+N y woman 5,3.9 You | The next keeper of secrets.
+G p>w=needs a key | Hide the meaning | People learned to change a message and to keep a small secret that opens it.
+G w>k=needs no meeting | Share the lock | In 1976 the key itself was split in two.
+G k>l=needs new maths | Prepare for change | The mathematics moves again. The principles stay the same.
+G l>y=your turn, y>p=remember | Carry it on | Protect the key, never reuse, verify who is there, test in the open. Then teach someone else.

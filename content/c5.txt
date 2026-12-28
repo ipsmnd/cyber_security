@@ -1,0 +1,460 @@
+# 5 | Passwords, Authentication & Privacy | Beginner to intermediate
+D Proving who you are, deciding what you may do, and limiting what others learn about you.
+OB Build passwords and logins that resist real attacks ; Explain how sites should store credentials ; Tell authentication from authorisation
+PR Chapter 28 on hashing is helpful ; An email account you can use for practice
+OUT Set up a password manager and a second factor ; Explain salted slow hashes ; Read an OAuth consent screen with care
+
+@ 41 | Password Security | Strong password principles based on how passwords are really guessed. | password, passphrase, credential stuffing, length, NIST, entropy | password | 42,50,19
+I An attacker does not sit at a login page typing guesses. They take a list of millions of passwords stolen from one site and let a program try them on every other site. If you reuse a password, someone else's breach becomes yours. // Good password advice follows from that picture, and it is simpler than the old rules about symbols and monthly changes.
+O Describe the three main ways passwords fall ; Choose length over decoration ; Explain why reuse is the biggest risk
+S How passwords fall | In **credential stuffing**, leaked pairs of email and password are tried elsewhere. In **password spraying**, a few very common passwords are tried on many accounts, which avoids lockouts. In **offline cracking**, thieves with a stolen database guess billions of times a second on their own machines. Phishing needs no guessing at all, because the user types the password in.
+S Why length wins | Each random character from the 94 on a keyboard adds about 6.6 bits. Eight random characters give 52 bits and sixteen give 105. People do not choose at random, though. `Summer@2026` meets most rules and is among the first patterns tried. Five or six words chosen by dice from a long list are both stronger and easier to remember, at about 12.9 bits a word.
+S What current guidance says | NIST's guidelines tell sites to allow long passwords, check them against lists of breached ones, drop rules that demand particular symbols, and stop forcing regular changes unless there is evidence of a leak. Forced changes led people to add a number at the end. For you the rule is one unique password for each account, kept in a manager.
+H 1961 | MIT's time-sharing system gives users passwords, among the first in computing.
+H 2009 | The RockYou breach exposes 32 million plain passwords and becomes the standard guessing list.
+H 2013 | Have I Been Pwned opens, letting people check for breaches.
+H 2017 | NIST drops routine password changes and composition rules from its advice.
+C Strength in numbers
+: random 8 characters (94 symbols)      52 bits
+: random 12 characters                  79 bits
+: 5 dice words (7,776-word list)        65 bits
+: 6 dice words                          78 bits
+: "Summer@2026"                         far fewer: a word, a symbol, a year
+P Make a passphrase with dice | Download the EFF long word list, or use any numbered list of 7,776 words ; Roll five dice and write the digits in order, such as 41265 ; Find the matching word ; Repeat until you have six words ; Test a made-up example of the same style in the lab, never the real one
+A Many sites now check new passwords against breach lists ; Companies watch for spraying across staff accounts ; Emergency codes for safes and servers use dice-made phrases
+T Credential stuffing = Trying leaked logins from one site on other sites.
+T Password spraying = Trying a few common passwords across many accounts.
+T Passphrase = A password made of several words.
+T Breach list = A collection of passwords already exposed in past leaks.
+K Why did forced monthly changes make things worse? | People made small predictable edits, such as raising a number by one.
+K When should you change a password? | When it may have leaked, when you have reused it, or when someone else has learned it.
+Q What is the biggest risk of using one password everywhere? | A leak at one site opens the others | It is slow to type | Sites can see each other's passwords | It expires sooner | Credential stuffing depends on reuse.
+Q Which is strongest? | Six words picked by dice | Tr0ub4dor&3 | Your pet's name and birth year | Password@123 | Random choice from a large list gives real entropy.
+Q Password spraying avoids lockouts by | trying few passwords on many accounts | guessing very slowly on one account | using long passwords | stealing cookies | Each account sees only a few failures.
+Q What does current NIST advice say about routine changes? | Do not force them without evidence of a leak | Require them only for passwords under 12 characters | Every 90 days | Daily for administrators | They encourage weak patterns.
+Q About how many bits does one word from a 7,776-word list add? | 12.9 | 6.6 | 5 | 77 | It equals five rolls of a die.
+X A site limits passwords to 8 to 12 characters and bans spaces. What do you advise its owner? | Allow at least 64 characters including spaces, and check against breach lists. A low maximum also hints that passwords may be stored badly.
+X How many bits do seven dice words have? | 7 × 12.9, about 90 bits.
+M Passwords fall mainly through reuse, common patterns, stolen databases and phishing. Unique, long, randomly chosen passwords in a manager defeat the first three. The next chapters deal with the fourth.
+Y Reuse is the greatest danger ; Length and randomness beat symbols ; Change a password for a reason, not by the calendar
+R NIST SP 800-63B, Digital Identity Guidelines ; EFF, Dice-Generated Passphrases ; Have I Been Pwned, by Troy Hunt
+N b data 0.4,0 Breached shop | Lost 10 million logins last year.
+N a spy 0.4,3.2 Attacker | Owns the list and a script.
+N u person 5,1.6 You | Used one password in three places.
+N m letter 9.6,0 Your email | The key to resetting everything else.
+N g coin 9.6,3.2 Your bank | Has its own unique password.
+G b!a=email + password | One leak | The shop is breached. You did nothing wrong except shop there.
+G a!m=same password | Stuffing | A program tries the pair on a hundred other sites. Your email uses the same password.
+G a!g=same password, g | Unique holds | The bank's password was different, so the leaked one is useless there.
+G u*m=new unique, u*g=unique | The repair | One password for each account means that a leak stays where it happened.
+
+@ 42 | Password Hashing | Salt, slowness and how a careful site stores what it must never know. | salt, bcrypt, Argon2, pepper, rainbow table, scrypt | hash | 28,41,20
+I A well-built site does not know your password. If it can email you your old password, it has made a serious mistake. It should keep only something that lets it *check* a password. // That something is a salted, deliberately slow hash. Each of those three words solves a separate problem.
+O Explain why plain hashes are not enough ; Say what a salt does ; Choose a modern password hash
+S Step one: hash | Store the hash and not the password. At login, hash what was typed and compare. A thief who copies the database gets hashes. But SHA-256 is built to be fast, and a single graphics card can compute billions a second, so common passwords fall at once.
+S Step two: salt | Without a salt, two people with the same password have the same hash, and attackers can use tables prepared in advance, known as **rainbow tables**. A **salt** is a random value, different for each user, mixed in before hashing and stored beside the result. It is not secret. It forces the attacker to attack each account separately.
+S Step three: make it slow | Password hashes such as **bcrypt**, **scrypt** and **Argon2id** are slow on purpose, and the last two also need a lot of memory, which graphics cards lack for each core. If a check takes a quarter of a second, a user never notices, while an attacker's billions of guesses become thousands. A site may add a **pepper**, a secret value kept outside the database.
+H 1979 | Morris and Thompson describe salts and slow hashing for Unix passwords.
+H 1999 | Provos and Mazières present bcrypt, with a cost that can be raised over time.
+H 2012 | LinkedIn loses millions of unsalted SHA-1 password hashes.
+H 2015 | Argon2 wins the Password Hashing Competition.
+C Storing and checking, in outline
+: sign up:
+:   salt   = 16 random bytes
+:   record = Argon2id(password, salt, memory = 19 MiB, passes = 2)
+:   store:   $argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>
+: log in:
+:   read salt and settings from the record
+:   compare Argon2id(typed, salt) with the stored hash, in constant time
+P See what a salt changes | Open the hash lab and type the same password in both boxes ; Notice that the hashes are identical ; Add a different random word in front of each ; Compare again ; Explain to a partner why a prepared table no longer helps
+A Web frameworks such as Django and Laravel use slow salted hashes by default ; Disk encryption stretches your password in the same way before it becomes a key ; Password managers do it many times over on your device
+T Salt = A random value stored beside a password hash that makes each hash unique.
+T Rainbow table = A prepared table for reversing unsalted hashes quickly.
+T Argon2id = A modern password hash that uses time and memory to slow attackers.
+T Pepper = A secret value added to password hashes and kept outside the database.
+K If the salt is not secret, how does it help? | It makes prepared tables useless and stops one guess from being tested against every user at once.
+K Why not use SHA-256 a single time? | It is so fast that an attacker can try billions of guesses a second.
+Q What should a site store? | A salted slow hash | The password, encrypted | The password in plain text | A plain SHA-256 hash | It allows checking without knowing the password.
+Q Two users share a password but their stored hashes differ. Why? | Each has a different salt | One hash is wrong | They signed up on different days | The site uses two algorithms | The salt changes the input to the hash.
+Q Why is memory use important in Argon2id? | It limits how many guesses run in parallel on graphics cards | It allows the site to keep more than one password for each user | It hides the password | It makes login faster | Memory for each guess is costly to supply at scale.
+Q A site emails your old password when you click Forgot. What does it show? | It can read stored passwords, which is unsafe | Its email is encrypted | It keeps a second encrypted backup for safety | It has good support | A hash could not be turned back into your password.
+Q What is a pepper? | A secret kept outside the database | A second salt stored in the record | A type of cipher | A password rule | It helps only if the database is stolen and the pepper is not.
+X An attacker can test 10 billion SHA-256 guesses a second but only 10,000 bcrypt guesses. How much longer does the same list take? | One million times as long.
+X Why should the settings, such as memory and passes, be stored with each hash? | So they can be raised for new hashes while old records can still be checked and upgraded at next login.
+M Hashing hides the password, a salt separates the users and slowness makes guessing expensive. Together they turn a stolen database into a long and costly job.
+Y Sites should be unable to tell you your password ; Salt is unique, not secret ; Slow is a feature here
+R OWASP Password Storage Cheat Sheet ; RFC 9106, Argon2 ; Morris and Thompson, Password Security: A Case History, 1979
+N u person 0.4,0 New user | Chooses a password.
+N s dice 0.4,3.2 Salt | Random and different for each user.
+N h funnel 4.4,1.6 Slow hash | Takes a quarter of a second on purpose.
+N d data 8,0 Database | Keeps the salt and the result only.
+N t spy 9.8,3.2 Thief | Copies the database.
+G u>h=password, s>h=salt | Mix | The password meets a fresh random salt.
+G h#d=salt + hash | Store | The password is forgotten. Only the salt and the slow hash are written down.
+G u>h=typed again, d>h=salt, h>d=match? | Check | At login the same steps run again and the results are compared.
+G d!t=stolen, t | A costly theft | Every guess takes real time, and work on one user does not help with the next.
+
+@ 43 | Multi-Factor Authentication | One-time codes, push prompts, security keys and passkeys, ranked by what they stop. | MFA, 2FA, OTP, TOTP, passkey, FIDO2, SMS, push fatigue | | 41,44,45
+I A password is one thing that can be stolen from anywhere in the world. A second factor asks for something else, usually an object in your pocket. A thief then needs both. // Not all second factors are equal. A code by text message and a security key both count as two-step login, yet one can be phished and the other cannot.
+O Name the three kinds of factor ; Explain how authenticator codes work ; Rank methods by resistance to phishing
+S The three factors | *Something you know* is a password or PIN. *Something you have* is a phone or key. *Something you are* is a fingerprint or face. Two passwords are not two factors, because the same trick steals both. The gain comes from mixing kinds.
+S How app codes work | At set-up the site shows a QR code holding a shared secret. Your app and the site each combine that secret with the current 30-second time step using HMAC, and cut the result to six digits. This is **TOTP**. No signal is needed. The weakness is that you can be tricked into typing the code on a fake site, which passes it on at once.
+S What resists phishing | Text message codes are the weakest, since a criminal may persuade a phone company to move your number, known as **SIM swapping**. Push prompts suffer from fatigue, when people tap Approve just to stop the buzzing. **Security keys** and **passkeys** sign a challenge tied to the real domain. A fake site gets a signature for the wrong name, which is worthless. Any second factor is still far better than none.
+H 1986 | RSA SecurID style tokens begin showing changing codes to business users.
+H 2011 | TOTP is standardised as RFC 6238.
+H 2018 | FIDO2 and WebAuthn bring security keys to ordinary websites.
+H 2022 | Apple, Google and Microsoft commit to passkeys across their platforms.
+C How a six-digit code is made
+: step   = floor(unix time / 30)
+: mac    = HMAC-SHA-1(secret, step)
+: pick 4 bytes at an offset given by the last 4 bits of mac
+: code   = (those bytes, top bit cleared) mod 1,000,000
+: Both sides do this, so nothing is sent until you type it.
+P Protect your most important account | Start with your main email, because it can reset the others ; Open its security settings and add a passkey or an authenticator app ; Save the recovery codes on paper in a safe place ; Sign out and test the login ; Remove text messages as a method if the site allows it
+A Indian banks pair card payments with a second check ; Code hosting sites require a second factor from developers ; Companies issue hardware keys to staff with wide access
+T Factor = A category of evidence used to prove identity.
+T TOTP = A one-time code computed from a shared secret and the time.
+T SIM swapping = Moving a victim's phone number to a criminal's SIM card.
+T Passkey = A login key pair, stored on your device, that works only on the genuine site.
+K Is a password followed by a security question two factors? | No. Both are things you know and can be stolen in the same way.
+K Why can a passkey not be phished? | The browser includes the site's domain in what is signed. A fake domain gets a signature the real site rejects.
+Q Which pair is true two-factor authentication? | A password and a security key | A password and a PIN | A PIN and a birthday | A face and a fingerprint | It mixes something you know with something you have.
+Q What do your app and the site share so that TOTP works? | A secret set up with the QR code | Your password | The phone number on the account | A certificate | Both calculate the same code from it and the time.
+Q Which method best resists phishing? | A passkey | A text message code | An app code | A push prompt | Its signature is bound to the real domain.
+Q You receive ten login prompts you did not start. You should | deny them and change the password | approve one to stop them | wait until they stop, then log in as usual | turn off the second factor | Someone already has your password.
+Q Why keep recovery codes on paper? | You can get in if the phone is lost | They are faster to type | A printed code cannot be used by another person | Sites require paper | They are the fallback, so store them away from the phone.
+X An attacker builds a fake page that relays your password and app code to the real site within seconds. Why does it work, and what would stop it? | The code is valid for about 30 seconds and does not know where it was typed. A passkey or security key would stop it.
+X How likely is a random guess to match a six-digit code? | One in a million for each try, so sites must also limit attempts.
+M Adding a different kind of factor stops an attacker who has only the password. Codes and prompts can still be tricked out of people. Passkeys and security keys are tied to the genuine site and cannot.
+Y Mix kinds of factor ; Any second factor beats none ; Passkeys and security keys resist phishing
+R RFC 6238, TOTP ; FIDO Alliance, Passkeys overview ; CISA, Implementing Phishing-Resistant MFA
+N u person 0.4,1.4 You | Know a password and carry a phone.
+N f server 5,3.4 Fake site | Looks identical and relays what you type.
+N r server 9.6,1.4 Real site | Checks both factors.
+N c clock 5,0 App code | 492 039, good for 30 seconds.
+N k key 0.4,3.8 Passkey | Signs only for the real domain.
+G u#r=password, c>r=492039 | Two proofs | The password alone is not enough. The code shows you also hold the phone.
+G u!f=password | The trap | A message leads you to a copy of the page.
+G u!f=492039, f!r=492039 | Relayed in seconds | The fake site passes on the code before it expires, and gets in.
+G k>f=wrong name, f!r=rejected | The passkey refuses | The signature names the fake domain, so the real site turns it away.
+
+@ 44 | Biometrics | Fingerprints, faces and the odds of a wrong match. | fingerprint, face recognition, false accept, liveness, template, Aadhaar | | 43,47,48
+I Your fingerprint unlocks your phone in a third of a second. It feels like a perfect key: always with you, never forgotten. It also has two awkward properties. You leave copies of it on every glass, and you cannot change it. // Biometrics are useful, provided you understand that they measure *similarity* and not equality.
+O Describe enrolment and matching ; Interpret false accept and false reject rates ; Explain why templates should stay on the device
+S From body to template | At enrolment a sensor captures features, such as the places where fingerprint ridges end or split, or the distances and depth of a face. These become a **template**, a list of numbers and not a picture. Each later scan differs slightly because of angle, light or a cut. The system scores the similarity and accepts anything above a threshold.
+S Two kinds of error | Set the threshold low and strangers get in: a **false accept**. Set it high and you are locked out: a **false reject**. You trade one for the other. Apple quotes a chance of about 1 in 50,000 for a random person to match Touch ID with one finger, and 1 in 1,000,000 for Face ID. Rates are worse for twins, and some systems have been less accurate for certain skin tones, ages and sexes.
+S Keep it local | A phone stores the template in a secure chip and does the matching there. The site never receives your fingerprint. It gets a signature from a key that the match released. Large central databases carry more risk: a leaked password can be replaced and a leaked fingerprint cannot. **Liveness detection** checks for a real person, because photos, masks and moulds have fooled weaker sensors.
+H 1892 | Francis Galton publishes Finger Prints, and Juan Vucetich helps solve a case in Argentina with one.
+H 2009 | India creates the authority that issues Aadhaar, now the largest biometric identity system.
+H 2013 | Touch ID brings fingerprint unlocking to millions of phones.
+H 2015 | A US government breach exposes 5.6 million people's fingerprints.
+C The threshold decides
+: score 0 -------------------------------- 100
+: strangers:   mostly 5 to 40
+: you:         mostly 70 to 98
+: threshold 45   almost never rejects you, a few strangers pass
+: threshold 60   a good balance
+: threshold 85   strangers never pass, you are often refused    (illustrative)
+P Test a threshold with handwriting | Ask five friends to sign their names five times each ; Pick one signature as the template ; Have another person score each sample from 0 to 10 for similarity ; Choose a pass mark and count false accepts and rejects ; Move the mark by one and count again
+A Phones and laptops unlock with local matching ; Airports compare your face with the chip in your passport ; Banks sometimes use voice as one signal among several
+T Template = The numeric features stored for comparison with later scans.
+T False accept rate = How often the system accepts the wrong person.
+T False reject rate = How often the system refuses the right person.
+T Liveness detection = Checks that a live person is present, not a photo or mould.
+K Why is a biometric more like a username than a password? | It identifies you, is visible to others and cannot be changed.
+K What does a website receive when you log in with a fingerprint on your phone? | A signature made by a key on the phone. The fingerprint stays on the device.
+Q Raising the match threshold leads to | fewer false accepts and more false rejects | fewer errors of both kinds | more false accepts | more false accepts and fewer false rejects | A stricter test turns away both strangers and, sometimes, you.
+Q What does a phone normally store? | A numeric template in secure hardware | A photo of your finger in the cloud | Your fingerprint on the SIM | Nothing at all | Matching happens on the device.
+Q Why is a leaked biometric worse than a leaked password? | You cannot change it | It is longer | It expires | It is always encrypted | You have only ten fingers and one face.
+Q Liveness detection aims to stop | photos and moulds | slow networks | long passwords | low batteries | It checks for signs of a real person.
+Q A false accept rate of 1 in 50,000 means | about one stranger in 50,000 would match by chance | the owner is refused once in 50,000 | the sensor lasts 50,000 scans | the sensor must be replaced after 50,000 scans | It measures wrong matches.
+X A stadium scans 80,000 faces against a watch list with a false match rate of 1 in 1,000 for each person. How many innocent people are flagged? | About 80, which shows why a match must be only the start of a check.
+X When would you prefer a PIN to a fingerprint? | When someone may physically force your finger, or when your hands are wet or injured. Many phones let you require the PIN on demand.
+M Biometrics compare a scan with a stored template and accept a close enough match. They are convenient for unlocking a local key, and they need care because errors are certain and replacement is impossible.
+Y Matching is about similarity ; Thresholds trade one error for another ; Keep templates on the device
+R Introduction to Biometrics by Jain, Ross and Nandakumar ; NIST Face Recognition Vendor Test, part 3: Demographic Effects ; Apple Platform Security guide
+N f finger 0.4,1.4 Your finger | Slightly different at every press.
+N s chip 3.7,0 Sensor | Turns ridges into numbers.
+N t list 7,0 Template | Stored at enrolment, on this device only.
+N m scale 5.4,3.2 Match score | Close enough, or not?
+N k key 9.8,3.2 Device key | Released by a match.
+G f>s=scan, s>t=features | Enrol | The sensor saves a list of features, not a picture.
+G f>s=scan, s>m=new, t>m=saved | Compare | Today's scan is never identical. The system scores how alike they are.
+G m>k=92 of 100, k | Above the line | The score passes the threshold, so the phone releases its key.
+G f!s=stranger, s!m=31 of 100 | Below the line | A stranger scores low. Move the line down and he might pass. Move it up and you might fail.
+
+@ 45 | Authentication Protocols | OAuth 2.0 and OpenID Connect: letting one site vouch for you to another. | OAuth, OpenID Connect, token, SSO, JWT, scope, PKCE | | 43,46,47
+I A photo printing site wants your pictures from a cloud album. In the bad old days it asked for your album password and could then do anything you could. Today you press *Continue with...*, approve a short list, and it receives a limited pass instead. // The protocol behind that is **OAuth 2.0**. **OpenID Connect** adds a layer on top that says who you are.
+O Tell delegation from login ; Follow the authorisation code flow ; Read a consent screen critically
+S Four parties | You are the *resource owner*. The printing site is the *client*. The *authorisation server* checks your login and asks for consent. The *resource server* holds the photos. The client receives an **access token**, a pass that is limited in time and in **scope**, such as *read photos*. It never sees your password.
+S The code flow | The client sends your browser to the authorisation server. You log in there and approve. The browser returns to the client with a short-lived **code**. The client swaps that code for a token over a direct connection. **PKCE** ties the swap to the client that started it: the client first sends the hash of a random value, then must show the value itself. A stolen code is then useless.
+S Login on top | An access token says what may be done, not who is present. OpenID Connect adds an **ID token**, a signed statement with your identifier, the issuer, the intended client and an expiry. Usually it is a **JWT**, three Base64 parts joined by dots. Clients must check the signature, the issuer and the audience. JWTs are signed and *not* encrypted, so anyone holding one can read it.
+H 2007 | OAuth 1.0 is drafted by a group of web developers.
+H 2012 | OAuth 2.0 is published as RFC 6749.
+H 2014 | OpenID Connect is launched.
+H 2015 | PKCE is published as RFC 7636, at first for mobile apps.
+C What is inside an ID token
+: {
+:   "iss": "https://accounts.example",     who issued it
+:   "sub": "248289761001",                 stable id for you
+:   "aud": "print-shop-client",            who it is meant for
+:   "exp": 1798455600,                     when it stops working
+:   "email": "asha@mail.example"
+: }
+: Followed by a signature that the client must verify.
+P Review your connected apps | Open the security page of your main email or social account ; Find the list of third-party apps with access ; For each one, read its scopes ; Remove any you do not recognise or no longer use ; Note one that asked for more than it needed
+A Single sign-on lets staff use one login across company tools ; Budget apps read bank data through similar consent flows ; TVs log in by showing a code you approve on your phone
+T OAuth 2.0 = A protocol that grants an app limited access without sharing a password.
+T Scope = The list of permissions attached to a token.
+T Access token = A time-limited pass that lets an app call a service.
+T ID token = A signed statement in OpenID Connect about who logged in.
+K Why return a code first and not the token itself? | The code passes through the browser, where it might leak. The token is then fetched over a direct, protected connection.
+K Does removing an app's access require a password change? | No. The app never had your password. Revoking the token is enough.
+Q What does OAuth 2.0 mainly provide? | Delegated, limited access | Password storage | Encryption of files | Encrypted storage of passwords | It lets an app act for you within a scope.
+Q Which adds identity on top of OAuth? | OpenID Connect | TLS | PKCE | HSTS | It defines the ID token.
+Q What must a client check in an ID token? | Signature, issuer, audience and expiry | Only the email | The colour of the logo | Only that the email address is spelled correctly | Skipping any of these lets forged or misdirected tokens through.
+Q What does PKCE protect against? | A stolen authorisation code | A weak password | A lost or forgotten password | Expired certificates | The thief lacks the random value that must accompany the code.
+Q A torch app asks to read your contacts and email. You should | refuse, since the scope does not fit the purpose | accept, since tokens expire | accept if the logo is familiar | accept, then change your email password afterwards | The request goes beyond what a torch needs.
+X A site shows its own form asking for your email provider's password to import contacts. What is wrong? | It should send you to the provider's own page and use a limited token. Never type that password there.
+X Decode the claim aud: "print-shop-client". What should a different site do with this token? | Reject it. The token was issued for another client.
+M OAuth hands out limited passes instead of passwords, and OpenID Connect adds a signed statement of identity. The safety lies in short codes, narrow scopes and careful checking of tokens.
+Y Never give one site another site's password ; Read the scopes before approving ; Signed does not mean secret
+R RFC 6749, The OAuth 2.0 Authorization Framework ; OpenID Connect Core 1.0 ; OAuth 2.0 Simplified by Aaron Parecki
+N u person 0.4,0 You | Own the photos.
+N c laptop 0.4,3.2 Print shop | Wants to read them.
+N a shield 5.4,0 Login provider | Knows you and asks for consent.
+N p grid 9.8,3.2 Photo album | Opens for a valid pass.
+G c>a=read photos? | Ask to be introduced | The shop sends you to the provider. It does not ask for your password.
+G u#a=login + yes | Consent | You log in at the provider and approve one scope: read photos.
+G a>c=code, c>a=code + proof | Swap the code | The shop trades a short-lived code for a token. PKCE proves that it is the same shop that began.
+G a*c=token, c*p=token, p>c=photos | A limited pass | The token opens the album for reading, for an hour. You can cancel it at any time.
+
+@ 46 | Access Control | Roles, permissions and the rule of least privilege. | RBAC, ABAC, least privilege, authorisation, ACL, separation of duties | | 45,61,69
+I Knowing *who* someone is does not tell you *what they may do*. A hospital cleaner and a surgeon both have staff cards. Only one should open the drug cabinet, and neither should edit the payroll. // This second question is **authorisation**. Broken access control has topped the OWASP list of web application risks, mostly through simple omissions.
+O Tell authentication from authorisation ; Design a small role table ; Apply least privilege
+S Ways to write the rules | An **access control list** attaches names to each object: this file, these readers. **Role-based** control, or RBAC, gives permissions to roles and roles to people, so when Meera changes job you change one line. **Attribute-based** control, or ABAC, uses conditions: a doctor may read a record *if* the patient is on their ward *and* it is during their shift.
+S Least privilege | Give each person and program only the access its job needs, for only as long as needed. If a web server's account can read one table, a break-in leaks one table. **Separation of duties** splits a risky action between two people, such as one who raises a payment and another who approves it. Review access regularly, because permissions pile up as people change posts.
+S The commonest mistake | A page shows your invoice at `/invoice?id=1041`. You change the number to 1042 and see someone else's. The site checked that you were logged in and never checked that invoice 1042 is yours. The fix is to check permission on the server, for every request, and refuse by default. Hiding a button is decoration and not control.
+H 1971 | Butler Lampson describes the access matrix model.
+H 1975 | Saltzer and Schroeder publish design principles including least privilege.
+H 1992 | Ferraiolo and Kuhn propose role-based access control.
+H 2021 | Broken access control rises to first place in the OWASP Top 10.
+C Check on the server, every time
+: function getInvoice(user, id) {
+:   const inv = db.invoices.find(id);
+:   if (!inv) throw notFound();
+:   const allowed = inv.ownerId === user.id || user.roles.includes("accounts");
+:   if (!allowed) throw notFound();     // do not reveal that it exists
+:   return inv;
+: }
+P Design roles for a school | List the people: student, parent, teacher, office, head ; List the actions: view marks, enter marks, change marks, view fees, edit fees ; Draw a grid and tick the fewest boxes that let everyone work ; Find one action that should need two people ; Ask what happens when a teacher leaves
+A Cloud platforms use roles and policies for every service ; Phones ask permission before an app uses the camera ; Banks require two people for large transfers
+T Authorisation = Deciding what an identified person or program may do.
+T Role-based access control = Granting permissions to roles and roles to people.
+T Least privilege = Giving only the access needed, for only as long as needed.
+T Separation of duties = Splitting a sensitive task so no one person can complete it alone.
+K Why refuse by default? | A forgotten rule then causes an inconvenience, not a leak.
+K How does RBAC help when someone leaves? | Removing their roles removes all the access that came with them.
+Q Deciding whether a user may delete a file is | authorisation | authentication | encryption | hashing | Identity is already known. The question is permission.
+Q Changing an id in the address reveals another person's bill. What failed? | An ownership check on the server | The password rules | The encryption between browser and server | The database backup | The server never asked whether the record belongs to the user.
+Q Which follows least privilege? | A backup program that can read but not delete | An intern with full administrator rights | Shared logins for convenience | Access that never expires | It has just what the job requires.
+Q In ABAC, access depends on | attributes such as time, place and relationship | job title only | the file size | the order in which people joined the company | Conditions are evaluated at each request.
+Q Why is hiding a button not access control? | Anyone can send the request directly | The button can still be seen by administrators | Users dislike it | It breaks the layout | The server must enforce the rule.
+X A finance assistant moves to marketing and keeps her old access. Name the risk and the habit that prevents it. | Privilege creep. Regular access reviews, and removing old roles when people move.
+X Write a rule in words for who may read a medical record. | A clinician currently treating the patient may read it during their shift, and every view is recorded.
+M Access control decides what a known identity may do. Roles keep the rules manageable, least privilege limits damage and server-side checks on every request make the rules real.
+Y Identity and permission are separate questions ; Refuse by default ; Check on the server at every request
+R Saltzer and Schroeder, The Protection of Information in Computer Systems, 1975 ; OWASP Authorization Cheat Sheet ; NIST, Role Based Access Control project
+N m woman 0.4,0 Meera | Logged in. Identity is known.
+N i person 0.4,3.2 Intern | Also logged in.
+N r list 4,1.6 Role table | Nurse: read ward records.
+N g wall 7,1.6 Gate | Checks every request. Refuses by default.
+N d data 10,1.6 Records | One row for each patient.
+G m>r=who am I? | From person to role | Meera is a nurse. The table says what nurses may do.
+G r>g=read ward 3, m>g=record 311, g>d=allowed | Allowed | The record is on her ward, so the gate opens for reading only.
+G i>g=record 311, g | Refused | The intern is genuine and logged in, but has no such permission.
+G i!d=id = 312 | The missing check | If the page trusts the number in the address, anyone can walk round the gate. Check on the server each time.
+
+@ 47 | Digital Identity | Accounts, national IDs and credentials you can carry yourself. | digital identity, Aadhaar, DigiLocker, verifiable credentials, eIDAS, SSI | | 44,45,48
+I On paper you show a card and put it back in your pocket. Online, proving something about yourself often means handing over a copy that may be kept for ever. To buy a film ticket for adults you might reveal your name, address and full birth date to prove one fact. // Digital identity is the search for better ways: proving what is needed and no more.
+O Separate identity, identifier and credential ; Compare central, federated and wallet models ; Explain selective disclosure
+S Three words to separate | An **identifier** points to someone, such as an account number. A **credential** is a statement by an issuer, such as a degree. **Identity proofing** is checking at the start that a person is who they claim. Systems fail when an identifier is treated as proof. Knowing a number should never be enough to act as its owner.
+S Three models | In the *central* model each site holds its own account for you. In the *federated* model a provider such as your email service or employer vouches for you. That is convenient, but the provider sees where you go. In the *wallet* model an issuer signs a credential, you hold it on your phone, and you show it directly to whoever needs it. The issuer is not told.
+S Prove less | With **selective disclosure** you reveal only the fields that are needed. With a **zero-knowledge proof** you can show that a statement is true, for example *over 18*, without the birth date. India's Aadhaar offers yes-or-no checks, virtual numbers and offline files. The European Union is rolling out identity wallets. Each design must balance fraud, convenience, inclusion of people without phones, and the risk of tracking.
+H 2002 | Estonia issues national ID cards with keys for digital signing.
+H 2010 | The first Aadhaar numbers are issued in India.
+H 2015 | DigiLocker opens as a store for official documents in India.
+H 2022 | The W3C publishes Verifiable Credentials 1.1.
+H 2024 | The EU adopts a regulation creating digital identity wallets.
+C Two ways to prove age
+: photocopy of an ID card
+:   name, address, photo, ID number, 14 March 1999
+:
+: selective proof from a wallet
+:   issuer:   Transport Department (signature valid)
+:   claim:    age over 18 = true
+:   holder:   signature with the wallet's key
+P Find out what you give away | List five times you proved your identity this year ; For each, note what was asked for ; Mark what was truly necessary ; Note who still has a copy ; Rewrite one of the cases as a yes-or-no question
+A Digital driving licences are accepted in a growing number of places ; Universities issue signed digital degrees ; Hotels and SIM sellers check identity by law in many countries
+T Identifier = A label that points to a person or account, not proof of being them.
+T Credential = A statement about someone made and signed by an issuer.
+T Selective disclosure = Revealing only the parts of a credential that are needed.
+T Zero-knowledge proof = Showing that a statement is true without revealing why or any other detail.
+K Why should an ID number not work as a password? | It is shared with many offices, and it cannot be changed easily.
+K What privacy gain does a wallet have over a federated login? | The issuer need not learn where and when you use the credential.
+Q Which is a credential? | A signed statement that Asha has a degree | Asha's roll number | The username Asha chose for her email | Asha's IP address | An issuer vouches for a claim about her.
+Q What is the drawback of federated login? | The provider can see which sites you use | You need many passwords | It works only on paper | You must remember a password for each site | Each login passes through the provider.
+Q Proving you are over 18 without a birth date is an example of | selective disclosure or zero-knowledge proof | logging in through your employer's account | single sign-on | frequency analysis | Only the needed fact is revealed.
+Q In the wallet model, who holds the credential? | The person | The website | The advertiser | The network | The holder presents it directly.
+Q What is identity proofing? | Checking a person at the start, before issuing an account or credential | Choosing a password | Asking for the password again before each sensitive action is allowed | Deleting old accounts | Everything later depends on this first check.
+X A club wants to know that members live in the city. What is the least it could ask for? | A signed claim of city of residence = yes, with no street address.
+X Name one group a phone-only identity system could exclude, and a remedy. | People without smartphones. Keep cards, paper and assisted counters as equal options.
+M Digital identity links people to claims that others can trust. The best designs separate identifiers from proof, let people hold their own credentials and reveal the least that will do.
+Y An identifier is not proof ; Ask for a fact and not a document ; Convenience and tracking often arrive together
+R W3C, Verifiable Credentials Data Model ; NIST SP 800-63, Digital Identity Guidelines ; UIDAI documentation on virtual ID and offline verification
+N g plant 0.4,0 Issuer | Checks you once and signs a statement.
+N w phone 5,1.6 Your wallet | Holds signed credentials.
+N y person 0.4,3.2 You | Decide what to show.
+N c person 9.6,0 Cinema | Needs one fact: over 18.
+N l spy 9.6,3.2 Data hoarder | Would love a copy of your card.
+G g*w=signed licence | Issue | The office checks your papers once and puts a signed credential in your wallet.
+G c>w=over 18? | A small question | The cinema asks for one fact.
+G y>w=approve, w>c=yes + proof | A small answer | Your wallet proves the fact without your name, address or birth date. The issuer is not contacted.
+G w!l=full copy | The old way | A photocopy hands over everything, to be kept and perhaps leaked.
+
+@ 48 | Privacy Technologies | Tools and laws that limit what others can learn: Tor, VPNs, differential privacy and more. | Tor, VPN, differential privacy, anonymisation, GDPR, DPDP, tracking | | 2,40,79
+I In 2006 AOL published search logs with the names replaced by numbers. Reporters needed only a few days to identify user 4417749, a woman in Georgia, from the things she had searched for. // Removing a name does not make data anonymous. This chapter covers what does help, for individuals and for organisations.
+O Explain re-identification ; Compare a VPN with Tor ; Describe differential privacy in simple terms
+S Why names are not enough | Research by Latanya Sweeney suggested that date of birth, sex and postal code together single out most people in the United States. Combine two harmless tables and a person appears. Websites do the same with your browser's fonts, screen and settings, a technique called **fingerprinting**, which works even without cookies.
+S Hiding where you are | A **VPN** sends your traffic through one company's server. The cafe sees only the VPN, and sites see the VPN's address. You have moved your trust to that company. **Tor** passes traffic through three volunteer relays, wrapped in three layers of encryption. The first knows you but not your destination. The last knows the destination but not you. It is slower, and it cannot help if you log in under your own name.
+S Protecting data in bulk | **Differential privacy** adds measured random noise, so results stay useful for groups while no answer reveals whether any one person was included. **Data minimisation** is simpler still: do not collect it. Laws enforce parts of this. Europe's GDPR and India's Digital Personal Data Protection Act of 2023 require a purpose, consent or another lawful basis, and give people rights over their data.
+H 2002 | The first public version of Tor is released.
+H 2006 | Dwork and colleagues define differential privacy, and the AOL logs are exposed.
+H 2018 | The GDPR takes effect in the European Union.
+H 2023 | India passes the Digital Personal Data Protection Act.
+C Randomised response, a simple private survey
+: Question: Have you ever cheated in an exam?
+: 1. Toss a coin in secret.
+: 2. Heads: answer truthfully.
+: 3. Tails: toss again and say Yes for heads, No for tails.
+: Any single Yes may be the coin talking.
+: Estimated true rate = 2 x (share of Yes - 0.25)
+P Run a private survey | Gather at least ten people ; Agree on a harmless question, such as who has eaten breakfast in bed this week ; Use the two-coin method above ; Count the Yes answers and apply the formula ; Discuss why nobody can be sure about any one person
+A Phone makers use differential privacy to learn popular emoji and words ; Journalists offer Tor addresses for tips ; Census offices add noise to small-area tables
+T Re-identification = Linking supposedly anonymous data back to a person.
+T Onion routing = Sending traffic through several relays, each removing one layer of encryption.
+T Differential privacy = Adding calibrated noise so that results reveal almost nothing about one individual.
+T Data minimisation = Collecting only the data a stated purpose needs.
+K What can a VPN provider see that your cafe cannot? | The addresses you visit through it, and any unencrypted content.
+K Why does Tor use three relays? | So that no single relay knows both who you are and what you visit.
+Q What identified the AOL user? | The content of her searches | Her password | A stolen phone | Her IP address in the file | The queries themselves pointed to one person.
+Q In Tor, which relay sees the destination? | The last one | The first one | All three | None | It does not know who sent the request.
+Q What does differential privacy add? | Random noise | Encryption | A password | Names | The noise hides any single person's contribution.
+Q If 45% answer Yes in the two-coin survey, the estimated true rate is | 40% | 45% | 20% | 90% | 2 × (0.45 − 0.25) = 0.40.
+Q Data minimisation means | collecting only what is needed | encrypting whatever has been collected | deleting backups daily | encrypting everything | Data that was never collected cannot leak.
+X A gym publishes class attendance with names removed but with age, postcode and exact times. What could go wrong? | A few facts about someone, such as age and usual class, could reveal their record. Group the ages and drop the exact times.
+X You use Tor and log in to your personal email. What has been lost? | The email service knows exactly who you are, though your network still does not see which site you used.
+M Data without names can still point to people. VPNs, Tor, added noise, collecting less and legal rights each cover a different part of the problem.
+Y Anonymous is hard to achieve ; A VPN moves trust and Tor divides it ; The safest data was never collected
+R Tor Project, Overview ; The Algorithmic Foundations of Differential Privacy by Dwork and Roth ; Latanya Sweeney, Simple Demographics Often Identify People Uniquely, 2000
+N y laptop 0.4,0.4 You | Wrap the request in three layers.
+N a net 3,2.4 Relay 1 | Knows you, not the destination.
+N b net 5.4,0 Relay 2 | Knows neither end.
+N c net 7.6,2.4 Relay 3 | Knows the destination, not you.
+N s server 10,0.4 Website | Sees only relay 3.
+G y#a=3 layers | Wrap | Each layer can be opened by one relay only.
+G a#b=2 layers | Peel one | The first relay removes its layer and learns only where to pass it.
+G b#c=1 layer | Peel two | The middle relay sees a relay on each side.
+G c>s=request, s | Peel three | The last relay speaks to the site. Nobody on the route holds both your name and your destination.
+
+@ 49 | Secure Messaging | Choosing and using a messenger: groups, backups, metadata and deleted messages. | messaging, Signal, WhatsApp, group chat, disappearing messages, MLS, RCS | | 40,48,30
+I Two apps both say *encrypted*. One cannot read your chats. The other can, and simply means that the line to its server is protected. The label alone will not tell you which is which. // Chapter 40 explained the engine. This one is about driving: how to judge an app, how groups work, and which habits keep a private chat private.
+O Ask the right questions of a messaging app ; Explain how group encryption scales ; Use safe settings
+S Questions to ask | Is end-to-end encryption on by default, for every chat and call? Is the protocol public, and has it been reviewed? What metadata is kept, and for how long? Are backups end-to-end encrypted? Can you verify a contact's key? Telegram, for instance, encrypts ordinary cloud chats only between you and its servers, and end-to-end encryption is limited to its Secret Chats.
+S Groups | Encrypting a message separately for 500 members is slow. In the **sender key** approach, each member shares one key with the group and then encrypts each message once. When someone leaves, keys must change. **MLS**, a standard from 2023, arranges members in a tree, so that a change costs a few steps and not hundreds. In every design, one careless member can leak everything.
+S Endings and edges | **Disappearing messages** reduce what a lost phone reveals. They do not stop a screenshot or a second camera. Deleting for everyone is a request the other app usually respects. Lock screen previews show text to anyone nearby. Linked computers hold their own copy. Most leaks of private chats come from these edges and never from broken encryption.
+H 1991 | PGP brings strong encryption to email users who can manage keys.
+H 2014 | TextSecure and RedPhone join to become Signal.
+H 2016 | Signal's protocol reaches over a billion WhatsApp users.
+H 2023 | Messaging Layer Security is published as RFC 9420.
+C A checklist for any app
+: [ ] end-to-end encrypted by default
+: [ ] open protocol with outside reviews
+: [ ] key or safety number can be compared
+: [ ] encrypted backups available, and turned on
+: [ ] little metadata kept, with a clear policy
+: [ ] disappearing messages
+: [ ] app lock, and previews hidden
+P Tidy up your messenger | Open the app's linked devices and remove any you do not recognise ; Turn on encrypted backup and store its password in your manager ; Hide message previews on the lock screen ; Set a second-step PIN on the account ; Turn on disappearing messages for one chat and see how it feels
+A Newsrooms publish Signal numbers for sources ; Doctors need approved messengers to discuss patients ; Families use verified chats to resist voice-cloning scams by agreeing a code word
+T Sender key = A key one member shares with a group so each message is encrypted only once.
+T MLS = Messaging Layer Security, a standard for efficient group encryption.
+T Disappearing messages = Messages that delete themselves after a chosen time.
+T Linked device = A computer or tablet connected to a messaging account, holding its own keys.
+K Does encrypted always mean the company cannot read messages? | No. It may only mean encrypted on the way to the company's server.
+K Why must group keys change when a member leaves? | Otherwise the former member could still decrypt new messages they manage to obtain.
+Q What is the first thing to check about a messenger? | Whether end-to-end encryption is on by default | How many stickers it has | Whether it lets you hide your profile photo | The colour of its icon | Optional protection is often left off.
+Q MLS improves groups by | arranging keys in a tree | removing keys | limiting groups to two people | sending messages by post | Changes then cost only a few steps as groups grow.
+Q Disappearing messages cannot stop | a screenshot | storage building up | a lost phone showing old chats | clutter | The other person can always copy what they see.
+Q Where do most private chats leak? | Devices, backups and people | Broken AES | Quantum computers | Weaknesses in the encryption itself | The encryption is rarely the weak point.
+Q What does an unknown linked device suggest? | Someone may be reading your chats on another computer | The app needs an update | Your messages are being backed up by the phone company | A friend changed their number | Remove it and set an account PIN.
+X A message says: Mum, new number, please send money. What do you do? | Call the old number or ask the agreed family code word. Encryption does not prove who is typing.
+X Compare a 200-person group that encrypts to each member separately with one that uses sender keys. | The first encrypts each message 199 times. The second encrypts it once and lets the server copy it.
+M A secure messenger combines default end-to-end encryption with sound group keys, protected backups and little metadata. Good settings and careful people do the rest.
+Y Ask who can read it, not whether it is encrypted ; Backups and linked devices need attention ; Verify people by another route
+R RFC 9420, The Messaging Layer Security Protocol ; EFF, Surveillance Self-Defense: Communicating with Others ; Signal, Private Group System
+N a woman 0.4,1.4 Asha | Sends one message to the group.
+N s cloud 4.6,1.4 Server | Copies the sealed message to all.
+N b person 9.6,0 Ravi | Still a member.
+N c person 9.6,2 Meera | Leaves the group.
+N t net 4.6,3.8 Key tree | Shares group keys efficiently.
+G a#s=one sealed copy | Encrypt once | Asha seals the message with the group's current key.
+G s#b=copy, s#c=copy | Fan out | The server hands the same sealed copy to every member. It cannot open it.
+G c, a*t=new key, t*b=new key | Someone leaves | Fresh keys travel through the tree, to everyone except Meera.
+G a#s=next message, s#b=opens, s#c=stays shut | Locked out | Even if Meera obtains later messages, her old key does not fit.
+
+@ 50 | Password Managers | One strong secret that guards all the others, and how the vault really works. | password manager, vault, master password, autofill, passkey, zero knowledge | password | 41,42,43
+I The average person has more than a hundred accounts. Nobody can remember a hundred unique random passwords, so people reuse a few. A password manager removes that choice. It remembers so you do not have to. // Handing every key to one program sounds dangerous. Whether it is depends on how the vault is built, which you now know enough to judge.
+O Explain how a vault is encrypted ; Weigh the risks against the benefits ; Set one up safely
+S Inside the vault | Your **master password** goes through a slow hash such as Argon2id with a salt, and the result is a key. That key unlocks another random key, which decrypts the vault with AES. In a well-designed cloud manager the company stores only the locked vault and never receives the master password. This is often called **zero-knowledge** storage, though it is not the same thing as a zero-knowledge proof.
+S The benefit people forget | Autofill checks the domain. On `paypa1.example` it offers nothing, because it has no entry for that name. So a manager protects you against phishing pages that would fool your eyes. If it unexpectedly refuses to fill, stop and read the address.
+S What can go wrong | In 2022 attackers copied encrypted vaults from LastPass. Some fields such as website addresses were not encrypted, and customers with weak master passwords were exposed to offline guessing. The lessons: pick a long random master passphrase, turn on a second factor, prefer products with public security reviews, and keep an emergency copy of the passphrase on paper. Malware on an unlocked computer can still read what you read.
+H 1997 | Bruce Schneier releases Password Safe, a free encrypted password list.
+H 2003 | KeePass appears as an open-source manager.
+H 2022 | LastPass discloses the theft of customers' encrypted vault backups.
+H 2023 | Major managers begin storing passkeys beside passwords.
+C From master password to vault
+: salt      = random, stored with the vault
+: key       = Argon2id(master password, salt)     on your device
+: vaultKey  = AES-GCM-open(key, wrapped vault key)
+: entries   = AES-GCM-open(vaultKey, vault)
+:
+: the company stores:  salt, wrapped vault key, vault
+: the company lacks:   master password, key, entries
+P Move in an hour | Choose a reputable manager and install it on your phone and computer ; Create a six-word passphrase with dice and write it on paper for a safe place ; Add your email account first and change its password to a generated one ; Add the bank and other money accounts next ; Let the rest be captured as you log in over the coming weeks
+A Families share streaming and Wi-Fi passwords in a shared vault ; Companies manage staff access and remove it when people leave ; Developers keep API keys in a secrets manager instead of in code
+T Master password = The single password that unlocks a vault.
+T Vault = The encrypted store of passwords and notes.
+T Autofill = Filling a login form automatically after matching the site's domain.
+T Secrets manager = A service that stores keys and passwords for programs.
+K Is a notebook at home a bad idea? | It is far better than reuse. It cannot be hacked remotely, though it can be lost, seen or burnt, and it does not check domains.
+K Why can the company not reset your master password? | It never had it. If it could open the vault, so could a thief who broke in to the company.
+Q What turns the master password into a key? | A slow salted hash | Base64 | A simple shift | The company's server | It runs on your device to resist guessing.
+Q Autofill offers nothing on a login page you know well. What should you suspect? | You are on a different domain | The site is faster today | Your password expired | The manager has been deleted | It matches the exact domain, so a mismatch is a warning.
+Q What protected LastPass customers whose vaults were stolen? | A strong master password | Having fewer than twenty saved logins | Their phone number | Incognito mode | Attackers could only guess offline.
+Q Which account should you secure first? | Your main email | A recipe site | An old forum | A weather app | It can reset most of the others.
+Q What does zero-knowledge storage mean here? | The company cannot decrypt your vault | The company knows your hints | The company has no idea who its customers are | The vault has no password | The keys exist only on your devices.
+X Your master passphrase has 6 dice words, or 78 bits. An attacker tests 100,000 a second. Roughly how long is the full search? | 2⁷⁸ ÷ 10⁵ is about 3 × 10¹⁸ seconds, or about 100 billion years.
+X List three things to put in an emergency envelope. | The master passphrase, recovery codes for your main email and second factor, and a note of which manager you use.
+M A password manager swaps many weak memories for one strong secret, encrypted on your device. It also checks domains for you. Choose the master passphrase well and plan for losing it.
+Y One strong passphrase, many random passwords ; Trust autofill when it refuses ; Keep a paper backup in a safe place
+R Bitwarden Security Whitepaper ; 1Password Security Design white paper ; UK National Cyber Security Centre, guidance on password managers
+N y person 0.4,0 You | Remember one passphrase.
+N h funnel 3.6,1.7 Slow hash | Runs on your own device.
+N v lock 6.6,0 Vault | Encrypted list of logins.
+N c cloud 10,1.7 Company | Stores the locked vault.
+N f server 6.6,3.7 paypa1.example | A fake page with a familiar look.
+G y>h=passphrase, h*v=key | Unlock locally | Your device turns the passphrase into a key. The company never sees either.
+G v#c=locked vault | Sync | The company holds a box it cannot open and passes it to your other devices.
+G v>y=unique login | Fill | For each site the manager supplies a different random password.
+G f!v=fill me?, v | It is not fooled | The name does not match any entry, so nothing is offered. That silence is a warning.

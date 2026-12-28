@@ -1,0 +1,469 @@
+# 4 | Internet Security & HTTPS | Intermediate
+D How a web request travels, who can see it, and how TLS, certificates and browsers protect it.
+OB Follow a request from browser to server ; Explain the TLS handshake and certificates ; Recognise interception and its warnings
+PR Public-key ideas, from chapters 25 to 30 ; Everyday use of a web browser
+OUT Read a certificate in your browser ; Explain what the padlock does and does not promise ; Describe how end-to-end encryption differs from HTTPS
+
+@ 31 | How the Internet Works | Clients, servers, packets and the networks that pass them along. | packet, IP, TCP, router, port, client, server | | 32,33,62
+I When you open a page, your request is chopped into small packets. Each one is passed between a dozen or so machines owned by companies you have never heard of, and most arrive within a tenth of a second. // None of those machines was chosen for being trustworthy. Knowing that is the starting point for every protection in this course.
+O Describe packets, addresses and ports ; Explain what TCP adds to IP ; Point to where traffic can be watched
+S Addresses and packets | Every device on the internet has an **IP address**, such as 203.0.113.9 or a longer IPv6 one. Data travels in **packets** of about 1,500 bytes, each marked with source and destination like a postcard. **Routers** read the destination and forward the packet one hop nearer. No router knows the whole route.
+S Reliability and ports | IP makes no promise of delivery. **TCP** adds it: it numbers the bytes, confirms arrival and resends losses. It opens with three messages: SYN, SYN-ACK, ACK. **UDP** skips all that for speed, which suits calls and games. A **port** number says which program should receive the data: 443 for HTTPS, 53 for DNS.
+S Who can look? | Your Wi-Fi owner, internet provider, transit networks and the server's host all handle your packets. Without encryption each could read or change them. With encryption they still see the addresses, sizes and times. The early designers connected friendly laboratories and left security to be added later.
+H 1969 | The first ARPANET message is sent between UCLA and Stanford Research Institute.
+H 1974 | Vint Cerf and Bob Kahn publish the design that becomes TCP/IP.
+H 1983 | ARPANET switches to TCP/IP on 1 January.
+H 1991 | The World Wide Web becomes available to the public.
+C Watch the route yourself
+: Windows:       tracert example.com
+: macOS/Linux:   traceroute example.com
+:
+:  1   192.168.1.1        your own router        2 ms
+:  2   10.20.0.1          your provider          9 ms
+:  3   203.0.113.45       a larger network      14 ms
+:  ...
+: 11   198.51.100.7       the server           132 ms    (sample output)
+P Trace a page | Open a command prompt or terminal ; Run the trace command for a site you know ; Count the hops and look for a jump in the time, which often marks a sea crossing ; Run it for a site in your own country and compare ; Note that stars mean a router chose not to reply
+A Streaming services place servers near viewers to cut the hops ; Support teams use traceroute to find where a connection fails ; Undersea cables carry most traffic between continents
+T Packet = A small unit of data with its own source and destination address.
+T IP address = The number that identifies a device on a network.
+T Router = A device that forwards packets towards their destination.
+T Port = A number that directs data to the right program on a device.
+K Can two packets from one page take different routes? | Yes. TCP puts the data back in order when it arrives.
+K What does encryption not hide from your provider? | The addresses you contact, how much data flows, and when.
+Q What does TCP add to IP? | Reliable, ordered delivery | Encryption of every packet | Faster hardware | Domain names | It numbers, confirms and resends.
+Q Which port is standard for HTTPS? | 443 | 80 | 53 | 25 | Port 80 is unencrypted HTTP.
+Q What does a router read in order to forward a packet? | The destination address | The full message | The password | The file name | It needs only the address to choose the next hop.
+Q Why are video calls often sent over UDP? | Late data is useless, so resending wastes time | It is encrypted by design | It guarantees delivery | It hides the caller's address from the network | A dropped fragment is better than a delay.
+Q Who can see the size and timing of your encrypted traffic? | Any network that carries it | Nobody | Only the server | Only the browser maker | Encryption hides the content, not the existence of traffic.
+X A file of 3 MB is sent in packets carrying 1,460 bytes each. About how many are needed? | 3,000,000 ÷ 1,460 is about 2,055 packets.
+X List three parties that handle your packets in a cafe. | The cafe's Wi-Fi, its internet provider, and at least one larger network before the server's host.
+M The internet passes addressed packets through many independent networks. TCP makes delivery reliable, but nothing in the basic design keeps the content private.
+Y Packets are like postcards ; TCP gives order and IP gives direction ; Assume the network is watching
+R Computer Networking: A Top-Down Approach by Kurose and Ross ; Where Wizards Stay Up Late by Hafner and Lyon ; RFC 9293, Transmission Control Protocol
+N p laptop 0.4,0 Your laptop | Splits the request into packets.
+N w pylon 3,1.8 Cafe Wi-Fi | The first stranger to handle them.
+N i net 5.4,0 Provider | Forwards to larger networks.
+N t globe 7.6,1.8 Transit network | Carries traffic between countries.
+N s server 10,0 Web server | Puts the packets back in order.
+G p>w=packet 1 | Leave home | The packet carries your address and the server's, like a postcard.
+G w>i=packet 1, i>t=packet 1 | Hop by hop | Each router reads the destination and passes it on.
+G t>s=packet 1, s | Arrive and confirm | The server collects packets, sorts them by number and asks again for any that are missing.
+G w!p=reading, i | Everyone could look | Each stop could copy an unencrypted packet. The network was built to deliver, not to keep secrets.
+
+@ 32 | Domain Name System | Turning names into addresses, and the attacks that turn them into wrong ones. | DNS, resolver, cache poisoning, DNSSEC, DoH, nameserver | | 31,34,39
+I People remember names. Machines route by numbers. Between them sits the **Domain Name System**, a worldwide directory that answers *what is the address of example.com?* billions of times a day. // If someone can change the answer, they can send you to a different machine while the address bar looks right. So this quiet directory is a favourite target.
+O Trace a DNS lookup ; Explain cache poisoning ; Compare DNSSEC with encrypted DNS
+S A tree of directories | Your device asks a **resolver**, often run by your provider. If the resolver has no recent answer it asks a *root* server, which points to the servers for `.com`, which point to the **authoritative** server for example.com, which knows the address. Each answer carries a lifetime, the TTL, and is remembered until it ends.
+S Forged answers | Classic DNS uses short unprotected messages. If an attacker can get a false reply accepted first, the resolver stores it and serves it to everyone. This is **cache poisoning**. In 2008 Dan Kaminsky showed how to do it in seconds, which forced an emergency update across the industry. Attackers also steal logins at domain registrars and change the records at the source.
+S Two different fixes | **DNSSEC** adds signatures, so a resolver can tell that an answer came from the owner and was not altered. It does not hide the question. **DNS over HTTPS** and **DNS over TLS** encrypt the question between you and your resolver, so the cafe cannot read it. They do not prove that the answer is honest. The two solve different halves.
+H 1983 | Paul Mockapetris designs DNS to replace a single shared hosts file.
+H 2008 | Dan Kaminsky reveals a serious cache poisoning flaw.
+H 2010 | The DNS root zone is signed with DNSSEC.
+H 2018 | DNS over HTTPS is standardised as RFC 8484.
+C Ask the directory a question
+: nslookup example.com
+:
+: record types you will meet
+: A      name -> IPv4 address
+: AAAA   name -> IPv6 address
+: MX     where to deliver mail
+: CNAME  this name is an alias of another
+: TXT    free text, used for mail security and ownership checks
+P Look behind a name | Open a terminal and run nslookup for a site you use ; Note the address and which resolver answered ; Run it with MX records: nslookup -type=mx example.com ; Try a name that does not exist and read the error ; Change your resolver in the network settings only if you own the device, and compare the speed
+A Content networks use DNS to send you to a nearby server ; Email systems check TXT records to spot forged senders ; Family filters block sites by refusing to answer for them
+T Resolver = The server that looks up names on your behalf and remembers answers.
+T Authoritative server = The server that holds the official records for a domain.
+T Cache poisoning = Tricking a resolver into storing a false answer.
+T DNSSEC = Signatures on DNS records that prove their origin.
+K If DNS sends you to a fake server, does HTTPS help? | Yes. The fake server lacks a valid certificate for the name, so the browser warns you.
+K Does DNSSEC hide which sites you look up? | No. It proves answers are genuine and leaves the question readable.
+Q What does an A record hold? | An IPv4 address | A mail server | A certificate | A password | It maps a name to an IPv4 address.
+Q In what order does a resolver ask, with an empty cache? | Root, top-level domain, authoritative | Authoritative, root, top-level domain | Browser, printer, root | Mail server, root, client | Each level points to the next.
+Q What does DNS over HTTPS protect? | The privacy of your query on the way to the resolver | The correctness of the zone data | The records held at the domain owner's own server | The registrar account | It encrypts the path but does not sign the records.
+Q What limits how long a poisoned answer lasts? | Its TTL | The key length | The port number | The size of the page | Cached records expire when their time to live ends.
+Q Why was the 2008 flaw so serious? | One forged answer could mislead every user of a resolver | It let attackers read encrypted pages without a certificate | It deleted websites | It revealed bank passwords directly | Resolvers share cached answers among many people.
+X A site owner moves to a new server, but some visitors still reach the old one for a day. Why? | Their resolvers hold the old address until its TTL runs out.
+X Which fix would stop a cafe from logging the names you look up? | DNS over HTTPS or DNS over TLS.
+M DNS is a chain of directories that maps names to addresses. Signatures protect the truth of the answers and encryption protects the privacy of the questions.
+Y Names are resolved step by step and cached ; A false answer misleads everyone who shares it ; Truth and privacy need separate tools
+R RFC 1034, Domain Names: Concepts and Facilities ; RFC 8484, DNS Queries over HTTPS ; Cricket Liu and Paul Albitz, DNS and BIND
+N y laptop 0.4,1.6 You | Want the address of example.com.
+N r book 4,1.6 Resolver | Asks around and remembers.
+N o globe 8,0 Root and .com | Point the way.
+N a data 10,1.7 Authority | Holds the official record.
+N x spy 7,3.6 Forger | Races to answer first.
+G y>r=example.com? | Ask | Your device asks one question: what is the address of this name?
+G r>o=where?, o>r=ask that one | Follow the signs | The root points to .com, which points to the domain's own server.
+G r>a=address?, a>r=203.0.113.9 | The official answer | The resolver stores it and passes it to you.
+G x!r=66.66.6.6 | Poison | If a forged reply is accepted first, everyone using this resolver is misled. A DNSSEC signature would expose it.
+
+@ 33 | HTTP Protocol | Requests, responses, headers and cookies: the plain language of the web. | HTTP, GET, POST, status code, header, cookie, session | | 31,34,38
+I Beneath every web page is a short written conversation. The browser says *GET /timetable please* and the server says *200 OK, here it is*. It is close enough to English that you can read it. // So can anyone on the path, because plain HTTP has no secrets. Before securing it, look at what it says.
+O Read a request and a response ; Interpret common status codes ; Explain how cookies keep you logged in
+S Request and response | A **request** has a method, a path and headers. `GET` fetches and `POST` sends data. The **response** starts with a status code: 200 is success, 301 a permanent move, 403 forbidden, 404 not found, 500 a server error. Headers carry details such as the type of content. The body carries the page itself.
+S Memory through cookies | HTTP forgets you after each reply. To keep you logged in, the server sends a **cookie** holding a random session identifier, and the browser returns it with every later request. Whoever has that cookie *is* you as far as the server knows. So session cookies need guarding as carefully as passwords.
+S What goes wrong in plain HTTP | In 2010 an add-on called Firesheep collected session cookies from people sharing open Wi-Fi and let the user click to enter their accounts. Nothing was cracked. The cookies were simply visible. Networks have also inserted adverts into plain pages. Three things are missing: secrecy, integrity and any proof of which server is speaking.
+H 1991 | Tim Berners-Lee documents the first version, now called HTTP 0.9.
+H 1994 | Lou Montulli creates cookies at Netscape.
+H 1997 | HTTP/1.1 is standardised, with a major revision in 1999.
+H 2022 | HTTP/3 is standardised over QUIC, which is always encrypted.
+C A whole conversation
+: GET /timetable HTTP/1.1
+: Host: school.example
+: Cookie: session=9f2c41d7
+:
+: HTTP/1.1 200 OK
+: Content-Type: text/html
+: Set-Cookie: session=9f2c41d7; Secure; HttpOnly; SameSite=Lax
+:
+: <h1>Monday: Maths, History...</h1>
+P Read real headers | Open any site and press F12 to open the developer tools ; Choose the Network tab and reload ; Select the first line and find the status code ; Look for Set-Cookie and note whether Secure and HttpOnly appear ; Ask for a page that does not exist and find the 404
+A Phone apps talk to their servers with the same requests ; Search engines read status codes to drop dead pages ; Online payment pages send data with POST, never in the address
+T HTTP = The protocol by which browsers and servers exchange requests and responses.
+T Status code = A three-digit number that reports the result of a request.
+T Cookie = A small value stored by the browser and returned to the site that set it.
+T Session hijacking = Taking over an account by stealing its session cookie.
+K Why should passwords never be sent in the address of a GET request? | Addresses are saved in history, logs and referrer headers, where others may read them.
+K What does the HttpOnly mark on a cookie do? | It stops scripts in the page from reading it, which limits theft by injected code.
+Q What does status 404 mean? | Not found | Success | Server error | Moved permanently | The server has no page at that path.
+Q Why do sites use cookies for login? | HTTP itself remembers nothing between requests | Cookies are encrypted | They make pages faster | Pages are too large to be sent in one single reply | The session identifier links your requests together.
+Q What did Firesheep collect? | Session cookies sent over open Wi-Fi | Encrypted passwords | Certificates | Certificates copied from secure websites | The cookies travelled unencrypted.
+Q Which cookie attribute limits it to HTTPS? | Secure | HttpOnly | SameSite | Path | The browser will not send a Secure cookie over plain HTTP.
+Q Which method is suited to submitting a form that changes data? | POST | GET | HEAD | TRACE | GET is meant for fetching without side effects.
+X What does a 301 response with the header Location: https://site.example tell the browser? | The page has moved for good, so go to the secure address and remember it.
+X A cookie is set with no attributes on a login site. Name two risks. | It can be sent over plain HTTP and read on the network, and scripts in the page can read it.
+M HTTP is a readable exchange of requests and responses, with cookies supplying memory. It has no secrecy, integrity or identity of its own, which is the gap HTTPS fills.
+Y Status codes tell the story of a request ; A session cookie is as good as a password ; Plain HTTP can be read and changed on the way
+R RFC 9110, HTTP Semantics ; MDN Web Docs, An overview of HTTP ; The Tangled Web by Michal Zalewski
+N b laptop 0.4,0 Browser | Asks for pages.
+N s server 9.6,0 Server | Forgets you after every reply.
+N c coin 5,0 Cookie | A random number that stands for your login.
+N f spy 5,2.6 Same Wi-Fi | Sees every plain request.
+N a phone 9.6,2.8 His browser | Now carries your cookie.
+G b>s=GET /timetable | Ask | A few lines of readable text.
+G s>b=200 + cookie | Answer | The page comes back with a session number. The browser keeps it.
+G b>s=cookie 9f2c | Remembered | Each later request shows the number, so you stay logged in.
+G b!f=cookie 9f2c, f!a=9f2c, a>s=cookie 9f2c | Borrowed identity | On plain HTTP he copies the number. The server cannot tell the two browsers apart.
+
+@ 34 | HTTPS Explained | What the padlock really promises, and what it does not. | HTTPS, padlock, TLS, HSTS, encryption in transit, phishing | https | 33,35,36
+I HTTPS is ordinary HTTP spoken inside a sealed tube. The words are the same. What changes is that the network between you and the site can no longer read them, alter them or pretend to be the other end. // Over 90% of pages opened in major browsers now travel this way. It is a success story, but one that people often misread.
+O State the three guarantees of HTTPS ; List what stays visible ; Explain HSTS
+S Three guarantees | **Encryption** hides the page, the path, your cookies and what you type. **Integrity** means that altered data is rejected. **Authentication** means the server proved that it controls the domain in the address bar. All three come from TLS, which the next chapter opens up.
+S What it does not promise | HTTPS says the connection to *this domain* is secure. It says nothing about who runs it. A fraudster can register `my-bank-login.example` and get a valid certificate in minutes, so most phishing sites use HTTPS too. Nor does it protect data once it arrives: a careless shop can still lose your card details. Your provider can usually still see the site name.
+S Closing the first step | If you type a bare name, a browser may try plain HTTP first, and an attacker can intercept that first request and keep you on HTTP. This is **SSL stripping**. With **HSTS** a site tells the browser to use only HTTPS from now on. Browsers also ship a preload list of such sites, so even the first visit is safe.
+H 1994 | Netscape creates HTTPS for its browser.
+H 2009 | Moxie Marlinspike demonstrates SSL stripping.
+H 2015 | Let's Encrypt begins issuing free automated certificates.
+H 2018 | Chrome starts marking all plain HTTP pages as Not secure.
+C What an onlooker sees
+:                      HTTP            HTTPS
+: site address (IP)    visible         visible
+: site name            visible         usually visible
+: page path            visible         hidden
+: cookies, passwords   visible         hidden
+: page content         visible         hidden
+: amount and timing    visible         visible
+P Inspect a padlock | Open a site you use for banking or email ; Select the icon to the left of the address ; Open the connection details and then the certificate ; Read which name it was issued to and who issued it ; Compare the name letter by letter with the address you meant to visit
+A Browsers block cameras and location on pages without HTTPS ; Payment card rules demand encryption for card data ; Free certificates let small blogs and schools use HTTPS
+T HTTPS = HTTP carried inside a TLS-protected connection.
+T HSTS = A rule that tells browsers to use only HTTPS for a site.
+T SSL stripping = Keeping a victim on plain HTTP by intercepting the first request.
+T Phishing = Tricking people into giving secrets to a fake site or person.
+K Can a fake shop have a padlock? | Yes. The padlock shows a secure connection to the domain shown, not that the owner is honest.
+K Does your employer see your HTTPS pages? | On your own device, only addresses and names. On a managed work device the employer may install its own certificate and inspect the content.
+Q Which of these does HTTPS hide from the Wi-Fi owner? | The exact page you read | The server's IP address | The amount of data | The time of the visit | The path and content are inside the encrypted tube.
+Q A valid certificate shows that the server | controls that domain name | is run by an honest company | stores data safely | has no viruses | Standard certificates check only control of the domain.
+Q What does HSTS prevent? | Falling back to plain HTTP | Weak passwords | Someone registering a similar domain | Phishing emails | The browser refuses to use HTTP for that site.
+Q You see a padlock on paypa1.example. What should you conclude? | The connection is encrypted, but to the wrong site | The site is genuine because browsers check spelling | The certificate must be stolen | The site cannot take payments | Read the name: the letter l has been replaced by 1.
+Q Why does integrity matter on a public news site? | Someone on the path could insert false text or malware | Readers would otherwise be unable to see who wrote each article | It speeds up loading | It hides the site name | Even public content must arrive unaltered.
+X Your friend says, *I checked the padlock, so the shop is safe.* What do you reply? | The padlock protects the connection. To judge the shop, check the exact name, independent reviews and contact details.
+X Which two rows in the table stay visible to an onlooker and could still reveal something private? | The site name and the traffic timing. Visiting a health clinic's site at midnight tells a story without any content.
+M HTTPS gives encryption, integrity and proof of the domain for the journey between browser and server. It does not judge the owner's honesty, so reading the address still matters.
+Y The padlock is about the connection ; Read the domain name every time ; Some information about your visit remains visible
+R Bulletproof TLS and PKI by Ivan Ristić ; Let's Encrypt, How It Works ; Google Transparency Report, HTTPS encryption on the web
+N y laptop 0.4,0.4 Your browser | Seals each request before it leaves.
+N w spy 5,2.8 Cafe Wi-Fi | Carries your traffic and would like to read it.
+N s server 9.6,0.4 The site | Proved that it controls the domain.
+N c signed 5,0 Certificate | Ties the domain to a public key.
+N f server 9.6,3 Fake site | Has a padlock too, for a different name.
+G s>y=certificate, c | Show papers | Before anything private is sent, the server proves it controls the name you asked for.
+G y#s=x9$kQ, s#y=7f!Lm | Talk through a tube | Page, cookies and password are sealed in both directions.
+G y#w=x9$kQ, w | What the cafe sees | An address, a size and a time. Change one byte and the browser rejects it.
+G f>y=padlock | Read the name | A fraudster can also get a certificate, for the fraudster's own domain. The padlock is real and the name is wrong.
+
+@ 35 | SSL and TLS | The handshake that builds a secure channel, and how TLS 1.3 made it simpler. | TLS 1.3, handshake, cipher suite, SSL, record, session key, HKDF | https | 30,34,36
+I Two machines that have never met need to agree on methods, prove who they are, create fresh keys and confirm that nobody interfered. TLS does all this in one round trip, usually in under a tenth of a second. // People still say *SSL*, the name of its ancestor. Every version of SSL is broken and switched off. What you use is TLS.
+O List the steps of a TLS 1.3 handshake ; Explain what each step protects ; Say why old versions were removed
+S The handshake | The client says hello with its supported ciphers and a fresh key share. The server answers with its own key share. Both compute the same secret by Diffie-Hellman, and from here on everything is encrypted. The server sends its **certificate**, a signature over the conversation so far, and a *Finished* code. The client checks them, sends its own Finished, and data flows.
+S What each part is for | The key shares give secrecy with forward secrecy. The signature proves that the server holds the private key matching the certificate. The Finished codes cover every earlier message, so an attacker who altered the hello, perhaps to force a weak cipher, is caught. After that the **record layer** seals each chunk with AES-GCM or ChaCha20-Poly1305.
+S Learning by removal | Attacks named BEAST, CRIME, Lucky 13, POODLE and FREAK hit older versions through weak ciphers, compression or export-grade keys. TLS 1.3 answered by deleting options. RSA key transport, CBC ciphers, RC4, SHA-1 signatures and compression are gone. Only a handful of cipher suites remain. Fewer choices mean fewer ways to choose badly.
+H 1995 | SSL 2.0 ships in Netscape and proves badly flawed. SSL 3.0 follows in 1996.
+H 1999 | TLS 1.0 replaces SSL.
+H 2014 | The Heartbleed bug in OpenSSL leaks server memory.
+H 2018 | TLS 1.3 is published as RFC 8446.
+H 2021 | TLS 1.0 and 1.1 are formally retired.
+C Read a cipher suite
+: TLS 1.3    TLS_AES_128_GCM_SHA256
+:            AES-128-GCM seals the data, SHA-256 derives the keys
+:
+: TLS 1.2    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+:            ECDHE  makes the shared secret
+:            RSA    signs, proving identity
+:            then the same two parts as above
+P See your own handshake | Open the lab and step through all eight stages ; In Chrome or Edge, open developer tools on a secure site ; Find the Security or Privacy and security panel ; Read the protocol version, the key exchange and the cipher ; Match each of them to a step in the lab
+A Email servers, databases and phone apps all use TLS ; VPN products build tunnels on it ; Payment terminals use it to reach the bank
+T TLS = Transport Layer Security, the protocol that protects data between two programs on a network.
+T Handshake = The opening messages that agree keys and prove identity.
+T Cipher suite = A named set of algorithms used together in a connection.
+T Record layer = The part of TLS that seals application data in chunks.
+K Why sign the whole conversation and not just the certificate? | It binds the proof to this session, so an old signature cannot be replayed and changes are detected.
+K What was Heartbleed: a flaw in TLS or in software? | In software. A missing length check in OpenSSL returned memory that should have stayed private.
+Q How many round trips does a full TLS 1.3 handshake need before the client can send data? | One | Two | Three | None | TLS 1.2 needed two.
+Q What proves that the server owns its certificate? | A signature made with the matching private key | The padlock picture | A matching entry in the domain's DNS records | The length of the key | The certificate alone is public and can be copied.
+Q Which was removed in TLS 1.3? | RSA key transport | AES-GCM | Certificates | Diffie-Hellman | It lacked forward secrecy.
+Q What do the Finished messages detect? | Any tampering with the handshake | A certificate that has expired | Expired certificates | Weak passwords | They authenticate every earlier message.
+Q Which should a server still offer? | TLS 1.3 and TLS 1.2 | SSL 3.0 | TLS 1.0 | SSL 2.0 | The older versions are broken or retired.
+X Put in order: certificate, client hello, encrypted page, server hello, finished. | Client hello, server hello, certificate, finished, encrypted page.
+X An attacker records a TLS 1.3 session and steals the server's private key a month later. Can they read it? | No. The session keys came from ephemeral Diffie-Hellman values that were deleted.
+M A TLS handshake agrees on fresh keys, authenticates the server and confirms that nothing was altered. Version 1.3 is faster and safer mostly because it removed weak choices.
+Y Fresh keys come first and identity follows, encrypted ; The Finished codes protect the negotiation ; Removing options improved security
+R RFC 8446, TLS 1.3 ; The Illustrated TLS 1.3 Connection by Michael Driscoll ; Bulletproof TLS and PKI by Ivan Ristić
+N c laptop 0.4,1.5 Client | Offers ciphers and a fresh key share.
+N s server 9.6,1.5 Server | Answers with its own key share.
+N k key 5,0 Session keys | Computed on both sides, never sent.
+N i signed 9.6,3.8 Certificate | Sent only after encryption starts.
+N r lock 5,3.4 Record layer | Seals the data that follows.
+G c>s=hello + share, s>c=hello + share | Two hellos | Each side sends a public Diffie-Hellman value.
+G c*k=derive, s*k=derive | Keys appear | Both compute the same secret. From here the talk is sealed.
+G i,s#c=papers + proof | Prove it | The certificate names the server, and a signature over the whole conversation proves that it holds the key.
+G c#r=GET /, r#s=GET / | Sealed records | Each chunk is encrypted and checked. The setup took one round trip.
+
+@ 36 | Digital Certificates | Certificate authorities, X.509 and how a public key gets a name. | certificate, CA, X.509, Let's Encrypt, CSR, domain validation | | 25,35,37
+I Public-key encryption has a gap. You can lock a message with a key, but whose key is it? A **certificate** is a signed statement that fills the gap: *this public key belongs to example.com, valid until March.* // It works like a passport. You trust the traveller because you trust the office that issued the document.
+O Read the main fields of a certificate ; Describe how one is issued ; Compare validation levels
+S What is inside | A web certificate follows the **X.509** format. It holds the domain names, the public key, the issuer, start and end dates, a serial number and permitted uses. The issuer's signature covers all of it. The certificate is public. The matching private key never appears in it and never leaves the server.
+S How it is issued | The owner makes a key pair and sends a signing request with the public key. The **certificate authority** checks control of the domain, for instance by asking for a particular file or DNS record. With the ACME protocol a program does this automatically and renews before expiry. Let's Encrypt issues most of its certificates in seconds with no human involved.
+S Levels of checking | **Domain validation** proves control of the name only. **Organisation** and **extended validation** also check a legal identity, but browsers no longer display these prominently, since few people noticed. Lifetimes are shrinking, from years to 398 days in 2020, with a schedule agreed to reach 47 days by 2029. Short lives limit the harm from a stolen key.
+H 1988 | X.509 is published as part of a directory standard.
+H 1995 | VeriSign is founded and becomes a leading certificate authority.
+H 2011 | The Dutch authority DigiNotar is breached and later removed from trust stores.
+H 2015 | Let's Encrypt begins public service with automatic issuance.
+C The important fields
+: Subject:       CN = school.example
+: Alt names:     school.example, www.school.example
+: Issuer:        Example CA R3
+: Valid:         2 Jan 2027 to 2 Apr 2027
+: Public key:    EC, P-256
+: Usage:         Digital Signature, TLS Web Server Authentication
+: Signature:     made by the issuer over everything above    (invented sample)
+P Compare three certificates | Open the certificate of a bank, a news site and a small blog ; Write down the issuer and dates of each ; Look for the list of alternative names ; Find which key type each uses ; Decide which would limit the damage most if its key were stolen today
+A Companies issue internal certificates to laptops and printers ; Signed apps carry developer certificates ; E-passports hold data signed by the issuing country
+T Digital certificate = A signed document that binds a public key to a name.
+T Certificate authority = An organisation trusted to check identities and sign certificates.
+T Certificate signing request = A message asking an authority to certify a public key.
+T ACME = A protocol that automates the issue and renewal of certificates.
+K Can someone copy your site's certificate? | Yes, and it does them no good, because they cannot sign the handshake without the private key.
+K Why shorten certificate lifetimes? | A stolen key or an outdated ownership check stays useful for less time.
+Q What does a certificate bind together? | A name and a public key | A name and a password | Two private keys | An IP and a cookie | The authority's signature vouches for that link.
+Q Who signs a website's certificate? | A certificate authority | The browser | The visitor | The internet provider | Browsers ship with a list of trusted authorities.
+Q What does domain validation check? | Control of the domain | The owner's bank account | The quality of the site | The visitor's identity | It confirms only that the requester controls the name.
+Q Where should the private key be? | Only on the server or in its key hardware | In the certificate | At the certificate authority | In the certificate, next to the public key | The authority never needs to see it.
+Q What does ACME do? | Automates issue and renewal | Encrypts files on the server | Blocks malware | Stores passwords | Let's Encrypt created it for this purpose.
+X A certificate lists only www.school.example. What happens when you visit school.example? | The names do not match, so the browser shows a warning.
+X Why must a signing request itself be signed with the requester's private key? | It proves that the requester holds the private key for the public key being certified.
+M A certificate links a public key to a domain under an authority's signature. Issuing is now mostly automatic and lifetimes are getting shorter to reduce the damage from mistakes.
+Y A certificate is public and its key is not ; Domain validation proves control, not honesty ; Automation made HTTPS universal
+R RFC 5280, X.509 profile ; RFC 8555, ACME ; Let's Encrypt, Challenge Types
+N o person 0.4,0 Site owner | Makes a key pair.
+N k key 0.4,3.2 Private key | Stays on the server.
+N a shield 5,0 Certificate authority | Checks and signs.
+N d book 5,3.2 DNS or web file | Where control of the domain is proved.
+N c signed 9.6,1.6 Certificate | Name plus public key plus signature.
+G o>a=public key | Request | The owner sends the public key and asks for a certificate for school.example.
+G a>o=put this code up, o>d=code 7Kx | The challenge | Place this code on your domain. Only someone who controls it can.
+G a>d=code there? | Check | The authority looks for the code. The private key is never requested.
+G a*c=signs, c>o=certificate | Issue | The authority signs the name and public key together. The server can now introduce itself.
+
+@ 37 | Certificate Verification | Trust chains, root stores and the checks behind every padlock. | trust chain, root CA, intermediate, revocation, OCSP, CT log | | 36,67,39
+I When a site shows its certificate, your browser runs an inspection before the page appears. It checks the name, the dates, the signature, the signer's signature and more. All of it takes a few milliseconds. // When one check fails you see a full-page warning. This chapter explains what the browser is trying to tell you.
+O Follow a chain to its root ; List the checks a browser makes ; Explain certificate transparency
+S The chain | A site's certificate is signed by an **intermediate** authority, whose certificate is signed by a **root**. Your device already holds a **root store** of about a hundred to a hundred and fifty trusted roots. The browser climbs the chain until it reaches one. Root keys are kept offline in guarded rooms, and intermediates do the daily signing, so an intermediate can be replaced without replacing trust on every device.
+S The checks | Does the name match the address? Is today between the start and end dates? Is each signature valid? Is each certificate allowed to do its job? Has it been revoked? Does the server hold the private key? Any failure stops the page. An expired date is often carelessness. A wrong name or unknown issuer could be an attack.
+S Watching the watchers | Any trusted authority could sign a certificate for any domain, so one bad authority threatens everyone. After DigiNotar, **Certificate Transparency** was created. Authorities must record certificates in public append-only logs, and browsers require proof of logging. Domain owners can watch the logs for certificates they never requested. **Revocation** is weaker in practice, so browsers push their own lists of revoked certificates.
+H 2011 | Fake certificates from DigiNotar are used against people in Iran.
+H 2013 | Google proposes Certificate Transparency in RFC 6962.
+H 2017 | Browsers begin withdrawing trust from Symantec's certificates.
+H 2018 | Chrome requires transparency logging for newly issued certificates.
+C Climbing the chain
+: school.example          signed by  Example Intermediate R3
+: Example Intermediate R3 signed by  Example Root X1
+: Example Root X1         signed by  itself, found in the root store
+:
+: name matches?     yes      dates valid?     yes
+: signatures ok?    yes      logged?          yes     -> show the page
+P Meet a safe failure | Visit expired.badssl.com, a site made for testing ; Read the warning and its error code ; Go back and do not continue ; Visit wrong.host.badssl.com and compare the message ; Write one sentence on what each warning means for a real site
+A Browsers and operating systems each manage a root store ; Companies add their own root to staff laptops for internal sites ; Monitoring services alert owners to new certificates for their names
+T Root certificate = A self-signed certificate trusted because it is installed on your device.
+T Intermediate certificate = A certificate that links a site's certificate to a root.
+T Revocation = Declaring a certificate invalid before its end date.
+T Certificate Transparency = Public logs that record issued certificates so mistakes can be noticed.
+K Why trust a root that signs itself? | The signature proves nothing. Trust comes from the software maker who placed it in your root store.
+K Why is a wrong system clock enough to break websites? | Certificates look expired or not yet valid if the device has the wrong date.
+Q Where does a trust chain end? | At a root in your device's store | At the server that sent the page | At your internet provider | At the DNS server | The browser needs an anchor that it already trusts.
+Q Why use intermediates? | Root keys can stay offline | They are cheaper | They encrypt faster | They hide the site name | If an intermediate is compromised, only it has to be replaced.
+Q What does Certificate Transparency provide? | Public evidence of issued certificates | Secret backups | A private copy of every website's key | Stronger keys | Owners can spot certificates they did not request.
+Q A warning says the name does not match. The safest action is to | stop and check the address | continue quickly | turn off the antivirus | reload ten times | It could be interception or a fake site.
+Q What was the lesson of DigiNotar? | One bad authority can endanger every domain | Long keys are unsafe | Browsers should not use certificates | DNS is unnecessary | Any trusted root can sign for any name.
+X A chain shows a valid site certificate signed by an intermediate that expired yesterday. Is the site trusted? | Not by that chain. The browser fails unless another valid path to a root exists.
+X Your company laptop accepts a certificate that your home phone rejects for the same site. Give a likely reason. | The company has installed its own root on the laptop, perhaps for an internal site or to inspect traffic.
+M Browsers trust a site by climbing a chain of signatures to a root they already hold and checking names, dates and permissions. Public logs keep the authorities honest.
+Y Trust starts with the root store on your device ; Each failed check has its own meaning ; Transparency logs reveal bad certificates
+R RFC 9162, Certificate Transparency Version 2.0 ; Mozilla Root Store Policy ; badssl.com, a collection of test certificates
+N s server 0.4,0 Site | Presents its certificate.
+N l signed 3.6,1.7 Site certificate | Signed by the intermediate.
+N i signed 6.8,0 Intermediate | Signed by the root.
+N r shield 10,1.7 Root | Already on your device.
+N g scroll 3.6,3.8 Public log | Lists every certificate issued.
+G s>l=name, dates | Start at the site | The name matches the address bar and the dates include today.
+G l>i=who signed? | Climb one step | The browser checks the intermediate's signature on the site's certificate.
+G i>r=who signed?, r | Reach the anchor | The root is in the device's own store. The chain holds.
+G l>g=logged?, g | Look in the log | Issued certificates are public. A fake one for your domain can be seen by you.
+
+@ 38 | Secure Web Browsing | How browsers contain hostile pages, and the habits that help them. | browser security, same-origin policy, sandbox, XSS, CSP, extension | | 33,34,63
+I Every page you open is a program written by a stranger, and it starts running at once. That this is usually safe is one of the great achievements of modern software. // The browser keeps pages apart from each other and away from your files. Some gaps remain, and you can close most of them.
+O Explain the same-origin policy and sandboxing ; Describe cross-site scripting ; Set up a safer browser
+S Walls between sites | An **origin** is the scheme, host and port together, such as `https://bank.example`. The **same-origin policy** stops a script from one origin reading pages of another. So a page of games in one tab cannot read your mail in the next. Browsers also run each site in its own **sandboxed** process, which has little access to your computer.
+S When a site betrays itself | In **cross-site scripting**, or XSS, an attacker gets their script into an honest site, for example in a comment that the site displays without cleaning. The browser sees code from the trusted origin and gives it full rights there. Sites defend by escaping what users type and by sending a **Content Security Policy** that lists which scripts may run.
+S What you can do | Update promptly, since most real attacks use flaws that are already fixed. Treat extensions as programs that can read every page, and remove the ones you do not use. Be careful with pages that ask for notifications. Check the address before you type a password. A private window clears local history. It does not hide you from the site or your provider.
+H 1995 | Netscape introduces JavaScript and, with it, the same-origin policy.
+H 2005 | The Samy worm spreads across MySpace through cross-site scripting.
+H 2008 | Chrome launches with each tab in a sandboxed process.
+H 2018 | Site isolation is turned on by default in Chrome on desktops after the Spectre flaw.
+C Displaying a comment safely
+: // Dangerous: runs any script hidden in the comment
+: box.innerHTML = comment;
+:
+: // Safe: shown as plain text
+: box.textContent = comment;
+:
+: // Extra wall, sent by the server as a header
+: Content-Security-Policy: script-src 'self'
+P Ten-minute browser check | Open the browser's About page and install any update ; List your extensions and remove those you did not use this month ; Open the site permissions and withdraw notifications you do not want ; Turn on the setting that always uses secure connections ; Check that your saved passwords have a device lock
+A Banks log you out after a short time to limit stolen sessions ; Ad blockers also stop some malicious adverts ; Schools and offices manage browser policy centrally
+T Origin = The scheme, host and port that identify a site to the browser.
+T Same-origin policy = The rule that scripts may read data only from their own origin.
+T Sandbox = A restricted environment that limits what a program can reach.
+T Cross-site scripting = Injecting an attacker's script into a trusted site's page.
+K Why is an extension more powerful than a web page? | You may grant it permission to read and change pages on every site, which the same-origin policy denies to ordinary pages.
+K Does a private window make you anonymous? | No. It avoids storing history on your device. Sites and networks still see your address.
+Q Do https://a.example and http://a.example share an origin? | No, the scheme differs | Yes, the host is the same | Only on phones | Only if cookies match | Scheme, host and port must all match.
+Q How does XSS get its power? | The script runs with the trusted site's origin | The script finds a hole in the browser's sandbox | It guesses the password | It changes DNS | The browser cannot tell it from the site's own code.
+Q Which is safer for showing user text? | textContent | innerHTML | eval | document.write | It treats the text as text and never as code.
+Q What does a sandbox do? | Limits the damage a hostile page can do | Checks every download for known viruses | Blocks all scripts | Saves passwords | Even a broken page stays in a small box.
+Q Which habit removes the most risk? | Installing updates promptly | Using a private window | Deleting history daily | Changing the theme | Most attacks rely on known, fixed flaws.
+X A page at https://shop.example wants to read https://bank.example/balance with a script. What stops it? | The same-origin policy. The bank would have to allow it with specific headers.
+X A free extension asks to read and change all your data on all websites. List two questions to ask. | Does its function need this access? Who maintains it, and has it changed hands recently?
+M Browsers contain untrusted code with origins, sandboxes and policies. Injected scripts, over-powerful extensions and missing updates are the main ways through.
+Y Origins keep sites apart ; Treat extensions as trusted software ; Updating is the best single habit
+R The Tangled Web by Michal Zalewski ; OWASP Cross Site Scripting Prevention Cheat Sheet ; MDN Web Docs, Same-origin policy
+N g laptop 0.4,0 Game page | A stranger's program.
+N w wall 4,1.6 Same-origin wall | Keeps sites from reading each other.
+N b server 8,0 Bank page | Open in the next tab.
+N c letter 4,3.8 Comment box | Text typed by any visitor.
+N y person 9.8,3.2 You | Logged in to both.
+G g!w=read balance?, w | Blocked | The game's script asks for the bank's page. The origins differ, so the answer is no.
+G c>b=nice post! | A comment | The bank's forum displays what visitors write. That is normal.
+G c!b=<script> | A hidden script | If the site shows it without cleaning, the browser runs it as the bank's own code.
+G b>y=safe text, b | Escape everything | Shown as plain text the script does nothing. A content policy adds a second wall.
+
+@ 39 | Man-in-the-Middle Attacks | How interception works in concept, and how to notice and prevent it. | MITM, interception, ARP spoofing, evil twin, rogue Wi-Fi, pinning | | 30,37,32
+I Asha believes she is talking to her bank. The bank believes it is talking to Asha. Both are talking to someone in between, who passes the messages along and reads them, or changes one digit. // The victim of a **man-in-the-middle** attack sees nothing wrong. That is why the defence has to be automatic, and why certificate warnings matter so much.
+O Describe the general shape of the attack ; Explain why authentication defeats it ; Respond correctly to warning signs
+S Getting in between | An attacker needs a place on the path. A fake Wi-Fi hotspot with a familiar name, called an **evil twin**, invites devices to join. On a local network, false address messages can redirect traffic through another machine. A poisoned DNS answer or a compromised home router does the same at a larger scale.
+S Why encryption alone is not enough | Suppose both sides use Diffie-Hellman with no proof of identity. The middleman runs one exchange with Asha and another with the bank. Each connection is perfectly encrypted, to him. The missing ingredient is **authentication**. With certificates, he must show a certificate for the bank's name signed by a trusted authority, and he does not have one.
+S What defends you | Browsers check certificates, HSTS blocks the fall back to HTTP, and some apps **pin** the expected key. People weaken this in two ways: by clicking through warnings and by installing an unknown root certificate because a Wi-Fi page asked. If a warning appears on a network you do not control, leave it and use mobile data.
+H 2009 | The sslstrip tool shows how easily users who start on plain HTTP can be intercepted.
+H 2011 | Fake DigiNotar certificates allow interception of Gmail users.
+H 2015 | Lenovo laptops are found to ship with Superfish, software that inserted its own root certificate.
+H 2017 | The KRACK research shows weaknesses in WPA2 Wi-Fi.
+C Unauthenticated and authenticated exchange
+: no proof of identity
+:   Asha  <-- key 1 -->  Mallory  <-- key 2 -->  Bank
+:   both links are encrypted; Mallory reads everything
+:
+: with a certificate
+:   Asha  <-- signature by bank.example? -->  Mallory
+:   Mallory cannot sign  ->  the browser stops
+P Rehearse the warning | With a partner, play a user and a bank passing sealed notes ; A third person carries the notes and may reseal them ; First play with no proof of identity and see whether they are caught ; Then agree beforehand on a secret mark that only the bank can make ; Play again and note where the carrier fails
+A Offices inspect traffic openly on managed devices using their own root ; Messaging apps offer a code to compare in person ; Travellers use a VPN to protect the first stretch over hotel Wi-Fi
+T Man-in-the-middle = An attacker who secretly relays and may alter messages between two parties.
+T Evil twin = A fake Wi-Fi network that imitates a trusted one.
+T Certificate pinning = An app accepting only a particular key or authority for its server.
+T Active attack = An attack that changes or injects messages, not only listens.
+K How can two encrypted links still be unsafe? | Each link ends at the attacker, who holds both keys.
+K Does a VPN remove the risk? | It moves it. Local attackers are shut out, but you now trust the VPN provider with that traffic.
+Q What is the key defence against interception? | Authenticating the other party | Longer passwords | Using a longer encryption key | Compressing data | Encryption to an unknown party protects nobody.
+Q An evil twin is | a fake Wi-Fi network with a trusted name | a duplicate certificate | a second device with the same IP address | a second browser tab | Devices may join it automatically.
+Q A cafe page asks you to install a certificate to get online. You should | refuse and use another connection | install it | install it and remove it later | enter your email first | It would let the network read your secure traffic.
+Q What did Superfish do? | Added its own trusted root to laptops | Encrypted files for ransom | Recorded passwords typed on the keyboard | Guessed PINs | It could then intercept secure pages to insert adverts.
+Q Which app feature helps two friends detect interception? | Comparing a safety code in person | A profile photo | Read receipts | Seeing that a message has two ticks | Different codes would show that keys had been swapped.
+X Asha's app connects through a middleman who owns no certificate for the bank. What does she see? | A certificate error, or the app refuses to connect. She should not continue.
+X Why is a changed account number in a plain email so hard to notice? | Ordinary email does not prove integrity to the reader. Confirm payment details by calling a known number.
+M A middleman relays messages while each side thinks it has a direct line. Verified identity breaks the trick, so warnings deserve respect and unknown root certificates should never be installed.
+Y Encryption without identity can be encryption to the attacker ; Leave a network that causes certificate warnings ; Confirm payment changes by another channel
+R Bulletproof TLS and PKI by Ivan Ristić, chapter on attacks ; Security Engineering by Ross Anderson, chapter 4 ; CERT-In advisories on public Wi-Fi safety
+N a woman 0.4,0 Asha | Joins the free Wi-Fi.
+N m spy 5,1.6 Middleman | Runs a network named CafeFree.
+N b server 9.6,0 Bank | Sees an ordinary customer.
+N c signed 9.6,3.2 Bank certificate | Only the bank holds its private key.
+N w shield 0.4,3.2 Browser check | Tests the certificate before showing the page.
+G a!m=hello bank, m>b=hello bank | In between | Asha's messages reach the bank through a stranger. Nobody notices.
+G a!m=key 1, m!b=key 2 | Two sealed links | Without proof of identity he agrees a separate key with each side and reads everything.
+G b>c=proof, m!w=proof? | Ask for papers | The browser demands a signature that only the bank can make. He cannot produce it.
+G w>a=stop, w | The warning | The page is blocked. Clicking through would hand him the connection.
+
+@ 40 | End-to-End Encryption | Messages that only the two ends can read, not even the company in the middle. | E2EE, Signal Protocol, double ratchet, safety number, metadata, backup | dh | 30,49,34
+I HTTPS protects a message from your phone to the company's server. There it is unlocked, processed and locked again for the next leg. The company, or anyone who breaks into it, can read it. // **End-to-end encryption** keeps the message sealed the whole way. The server carries it as a postal van carries a locked box, with no key on board.
+O Tell transport encryption from end-to-end ; Outline how keys are refreshed ; List what end-to-end does not protect
+S Keys at the ends | Each phone makes its own key pairs and uploads only the public halves. To write to Ravi, your app fetches his public keys and derives a shared secret that the server cannot compute. This works even if Ravi is offline, because his phone left a supply of one-time public keys in advance.
+S The double ratchet | The Signal Protocol changes the message key every time. One ratchet hashes the key forward for each message, so an old key cannot be recovered from a new one. The other mixes in a fresh Diffie-Hellman exchange whenever a reply arrives, so the chat heals even after a key leaks. Keys are deleted after use.
+S What remains exposed | The two ends are still the ends. Someone with your unlocked phone reads everything, and so does the person you wrote to. The service may still see **metadata**: who, when, how often. Cloud backups can hold unencrypted copies unless you switch on protected backup. And the server hands out public keys, so compare **safety numbers** if the stakes are high.
+H 2004 | Off-the-Record Messaging introduces fresh keys and deniability for chat.
+H 2013 | Trevor Perrin and Moxie Marlinspike develop the double ratchet.
+H 2016 | WhatsApp completes end-to-end encryption for all its users.
+H 2023 | Signal adds a quantum-resistant step to its key agreement.
+C Who holds a key at each stage?
+:                     phone   server   phone
+: plain HTTP           reads   reads    reads    and the network too
+: HTTPS chat           reads   reads    reads
+: end-to-end chat      reads   -----    reads
+:
+: server's view:  from A, to B, 18:42, 312 bytes, x8Kq0v...
+P Verify a friend | Open an end-to-end encrypted chat with a friend who is beside you ; Find the encryption or safety number screen for that contact ; Compare the numbers aloud or scan the code ; Check whether your chat backup is encrypted ; Discuss what the app's operator still knows about the two of you
+A Signal, WhatsApp and iMessage protect personal chats by default ; Some video services offer it as a meeting option ; Password managers sync vaults that the company cannot open
+T End-to-end encryption = Encryption in which only the communicating devices hold the keys.
+T Double ratchet = A method that renews keys with every message and reply.
+T Safety number = A short code two people compare to confirm their keys.
+T Metadata = Information about a message, such as sender, time and size.
+K Why does the server need public keys at all? | So people can start a chat without exchanging keys in person. The risk of false keys is why safety numbers exist.
+K What does healing after a compromise mean? | A new Diffie-Hellman exchange brings fresh secrecy, so a stolen old key stops working for later messages.
+Q In end-to-end encryption the server can | deliver messages but not read them | read messages when asked | change messages unnoticed | read messages but not change them | It never holds the message keys.
+Q What does the double ratchet provide? | A new key for every message | A copy of each key on the server | Longer messages | A public log | Old and future messages are protected separately.
+Q Which stays visible to the service? | Who messaged whom and when | The text | Photos sent in the chat | Voice content | This is metadata, and policies on keeping it differ.
+Q Why compare safety numbers? | To be sure nobody swapped the keys | To improve speed | To recover messages | To restore messages after losing a phone | It defeats an impostor placed at the server.
+Q What can defeat end-to-end encryption most simply? | Access to an unlocked phone | A faster network | A longer message | A server that is run in another country | The message is readable at each end by design.
+X A company says chats are encrypted in transit and at rest. Is that end-to-end? | No. The company may still hold the keys and read the messages on its servers.
+X You get a new phone and your old messages do not appear. Explain why that is a sign of good design. | The keys lived only on the old device. If the company could restore everything unaided, it could also read it.
+M End-to-end encryption leaves the service with sealed messages and no key. It relies on device security, verified keys and protected backups, and it does not hide metadata.
+Y Only the ends hold keys ; Keys change with every message ; Backups and devices are the usual weak points
+R Signal, The Double Ratchet Algorithm specification ; Signal, The X3DH Key Agreement Protocol ; EFF, Surveillance Self-Defense
+N a phone 0.4,0.6 Asha's phone | Makes and guards its own keys.
+N s cloud 5,0.6 Chat service | Delivers sealed boxes. Holds no key.
+N b phone 9.6,0.6 Ravi's phone | The only other place the message opens.
+N k key 5,3 Next key | Every message uses a new one.
+N m list 9.6,3.4 Metadata | Who, when and how big.
+G b>s=public keys, s>a=public keys | Fetch keys | Ravi's phone left public keys with the service. Asha's phone uses them to form a shared secret.
+G a#s=x8Kq, s#b=x8Kq | Sealed all the way | The service passes on a box it cannot open.
+G a*k=hash forward, b*k=mix in | Turn the ratchet | The key is used once, changed and deleted. A stolen key opens one message, not the history.
+G s>m=A to B 18:42 | What still shows | The service cannot read the letter, but it can see the envelope.

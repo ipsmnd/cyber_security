@@ -1,0 +1,458 @@
+# 2 | Classical Encryption & Secret Codes | Beginner
+D The building blocks: substitution, transposition, binary, XOR, primes and randomness.
+OB Work with the operations inside every modern cipher ; Do modular arithmetic with confidence ; Judge whether a source of randomness is safe
+PR Course 1, or knowledge of the Caesar cipher ; Multiplication and division
+OUT Encrypt a byte with XOR by hand ; Find a greatest common divisor with Euclid's method ; Explain perfect secrecy and why it is rarely practical
+
+@ 11 | Substitution Ciphers | Monoalphabetic substitution: 26 factorial keys and one fatal habit. | monoalphabetic, keyword alphabet, Atbash, pigpen, affine | | 4,6,7
+I A Caesar cipher slides the alphabet. A general substitution cipher shuffles it, so A might become Q, B might become M, and so on without pattern. The number of possible shuffles is staggering. // Even so, newspapers print these as puzzles called cryptograms, and readers solve them over breakfast. This chapter shows how to build one well, and what no amount of shuffling can hide.
+O Build a cipher alphabet from a keyword ; Calculate the number of keys ; Compare variants such as Atbash and pigpen
+S Making the alphabet | To share a random alphabet you would have to memorise 26 letters. A keyword is easier. Write MONARCHY, then the unused letters in order: `MONARCHYBDEFGIJKLPQSTUVWXZ`. Place this under the normal alphabet. A becomes M, B becomes O, C becomes N. Both people need to remember only one word.
+S How many keys? | The first letter can go to any of 26 places, the next to 25, then 24, down to 1. The product is 26!, about 4 × 10²⁶, or 88 bits. That is larger than DES. Yet DES falls to brute force and this falls to a pencil, which shows how different those two failures are.
+S Family members | **Atbash** reverses the alphabet and appears in the Hebrew Bible. The **pigpen** cipher replaces letters with pieces of a grid and was used by Freemasons in the 1700s. The **affine** cipher uses arithmetic, `C = (aP + b) mod 26`, where a must share no factor with 26. New symbols look mysterious but change nothing: the counts are the same.
+H c. 500 BCE | Hebrew scribes use Atbash, writing Sheshach for Babel in the Book of Jeremiah.
+H c. 1467 | Leon Battista Alberti describes a cipher disk that changes alphabet mid-message.
+H 18th century | Freemasons use the pigpen cipher for private records.
+C Keyword alphabet in JavaScript
+: const alphabet = key =>
+:   [...new Set(key.toUpperCase() + "ABCDEFGHIJKLMNOPQRSTUVWXYZ")].join("");
+:
+: const table = alphabet("MONARCHY");
+: const enc = s => [...s].map(c => table["ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf(c)]).join("");
+: enc("SECRET")   // "QRNPRS"
+P Create and test a keyword cipher | Choose a keyword with no repeated letters ; Write the cipher alphabet beneath the normal one ; Encrypt a 60-word paragraph and keep the spaces ; Give it to a friend with a letter frequency table ; Repeat without spaces and compare how long each takes
+A Cryptogram puzzles in newspapers and apps ; Historical research on enciphered diaries ; S-boxes in AES are substitution tables over 256 byte values, combined with mixing
+T Monoalphabetic = Using one fixed substitution alphabet for the entire message.
+T Atbash = A substitution that reverses the alphabet, so A becomes Z.
+T Affine cipher = A substitution given by multiplying and adding modulo 26.
+T Factorial = The product of all whole numbers from 1 up to n, written n!.
+K Why must a in the affine cipher avoid sharing factors with 26? | Otherwise two different letters would map to the same one, and decryption would be impossible.
+K Do unusual symbols make a cipher stronger? | No. An analyst simply relabels them and counts as usual.
+Q How many keys does general substitution have? | 26! | 26² | 2²⁶ | 26 × 25 | Each letter takes one of the places still free.
+Q In Atbash, what does C become? | X | F | Z | W | A to Z, B to Y, C to X.
+Q Removing spaces from the ciphertext | hides word lengths and slows the solver | makes the cipher unbreakable | makes letter counting impossible for the solver | flattens letter counts | Short words are strong clues, so removing spaces helps a little.
+Q With the keyword MONARCHY, which letter follows Y in the cipher alphabet? | B | A | Z | D | A is already used in the keyword, so the first unused letter is B.
+Q What do AES S-boxes have in common with this chapter? | They are substitution tables | They use 26 letters | They rely on keywords | They are kept secret by the makers | The table is public and works on bytes, with mixing added around it.
+X Build the first ten letters of the cipher alphabet for the keyword ZEBRA. | Z E B R A C D F G H.
+X How many values of a are allowed in an affine cipher mod 26? | Twelve: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25.
+M General substitution has a vast key space but leaves the statistics of the language untouched. Its value today is as one layer inside ciphers that also mix.
+Y A keyword makes a shuffled alphabet memorable ; Strange symbols add no strength ; Substitution needs diffusion beside it
+R Elementary Cryptanalysis by Abraham Sinkov ; The Codebreakers by David Kahn, chapter 4 ; Book of Jeremiah 25:26, for Atbash
+N k key 0.4,0 MONARCHY | One word that both people remember.
+N t list 3.6,1.7 Cipher alphabet | The keyword, then the unused letters.
+N p letter 3.6,3.6 SECRET | The plaintext.
+N c doc 7,1.7 QRNPRS | E became R both times.
+N s woman 10,0 Solver | Notices the repeated letter.
+G k*t=MONARCHY | Fill the table | Write the keyword, then every letter not yet used.
+G p>t=SECRET, t#c=QRNPRS | Look up each letter | S gives Q, E gives R, C gives N.
+G c>s=_R__R_ | A pattern survives | Both E's turned into R. The shape of the word can still be seen.
+G s!t=R is E | Counting wins | R is the tallest bar in a long text. The solver fills in the table without knowing the keyword.
+
+@ 12 | Transposition Ciphers | Rearranging message characters with rails, columns and keywords. | rail fence, columnar, permutation, double transposition | | 5,11,23
+I Take the letters of a sentence and rearrange them by rule. No letter changes, yet the text becomes unreadable. The scytale did this with a stick. Later armies did it with a grid and a keyword, and some used it as late as the Second World War. // Transposition also teaches a deeper idea: moving data around spreads its patterns, and that is half of what a modern cipher does.
+O Use rail fence and columnar ciphers ; Decrypt when the grid is not full ; Explain what double transposition adds
+S Rail fence | Write the message in a zigzag over two or more rows, called rails, then read along each row. With two rails, WE ARE FOUND becomes `WAEON` then `ERFUD`. The key is the number of rails, so it is weak on its own, but it needs no equipment.
+S Columnar transposition | Choose a keyword such as ZEBRA and write the message in rows beneath it. Number the columns by the alphabetical order of the keyword's letters: A, B, E, R, Z. Read the columns in that order. A five-letter keyword gives 5! = 120 orders, and longer keywords grow quickly: ten letters give over three million.
+S Attack and defence | An analyst tests column widths and looks for good pairs. If one column sits beside another and gives TH, HE and AN, they were probably neighbours. Doing the operation twice, with two different keywords, breaks up those columns. **Double transposition** was hard enough that both sides used it in the field in wartime.
+H 1910s | The German army uses double columnar transposition, which French analysts learn to read.
+H 1940s | Resistance agents use poems as transposition keys, with risky results.
+H 2013 | George Lasry solves a double transposition challenge set by Otto Leiberich and Klaus Schmeh.
+C Columnar transposition with the key ZEBRA
+: key     Z E B R A
+: order   5 3 2 4 1
+:         W E A R E
+:         D I S C O
+:         V E R E D
+: read columns 1 to 5:  EOD ASR EIE RCE WDV
+: ciphertext:           EODASREIERCEWDV
+P Encrypt with a grid | Pick a five-letter keyword with no repeats ; Write a 25-letter message in rows under it ; Number the columns in alphabetical order ; Copy out the columns in that order ; Swap papers with a partner who knows the keyword and rebuild the grid
+A Interleaving on CDs and radio links spreads errors out so they can be repaired ; The ShiftRows and MixColumns steps of AES move and blend bytes ; Card shuffles are transpositions studied with the same mathematics
+T Rail fence = A transposition written in a zigzag and read row by row.
+T Columnar transposition = Writing in rows and reading columns in keyword order.
+T Permutation = A rearrangement of a set of positions.
+T Null = A meaningless letter added to fill a grid or mislead a reader.
+K What is the weakness of filling spare cells with X? | It shows where the message ends and gives the analyst known letters.
+K Why does double transposition resist column matching? | The second pass scatters each original column, so neighbouring letters no longer sit in tidy runs.
+Q Which cipher writes in a zigzag? | Rail fence | Pigpen | Vigenère | Atbash | The letters climb and fall between the rails.
+Q For the keyword CAB, which column is read first? | The second, under A | The first, under C | The third, under B | Any column | A is first in alphabetical order.
+Q How many column orders does a six-letter keyword allow? | 720 | 36 | 120 | 64 | 6! = 720.
+Q What do letter counts look like after transposition? | The same as the plaintext | Completely flat | Shifted by the key | Flat, because the letters are spread out | No letter has been changed.
+Q A null is | a filler letter | an unused key | a blank message | a repeated column | Nulls pad the grid or mislead an analyst.
+X Encrypt HELLO WORLD with two rails. | Rows H L O O L and E L W R D give HLOOLELWRD.
+X Decrypt HAETTC, made with the keyword CAB and two rows. | A is read first, then B, then C, so HA goes under A, ET under B and TC under C. The rows read THE and CAT.
+M Transposition hides meaning by moving letters. One pass is weak, two are much stronger, and the idea survives in modern ciphers as diffusion.
+Y The keyword sets the order of the columns ; Letter counts do not change ; Substitution and transposition together are stronger than either
+R Between Silk and Cyanide by Leo Marks ; Cryptanalysis by Helen Fouché Gaines ; George Lasry and others, Solving the Double Transposition Challenge, Cryptologia, 2014
+N m letter 0.4,0 Message | WEAREDISCOVERED.
+N k key 3.6,2.8 ZEBRA | Alphabetical order gives 5, 3, 2, 4, 1.
+N g grid 5,0 Grid | Rows go in, columns come out.
+N c doc 9.8,0 Ciphertext | EODASREIERCEWDV.
+N a spy 9.8,2.8 Analyst | Pairs columns and looks for TH, HE, AN.
+G m>g=WEARE | Write in rows | Five letters to a row beneath the keyword.
+G k*g=5 3 2 4 1 | Order the columns | A comes first in the alphabet, so its column is read first.
+G g#c=EOD ASR | Read the columns | The text leaves in columns. Neighbours are now far apart.
+G c>a=pairs, a | The attack | Put two columns side by side. Common pairs mean they belong together. A second pass removes this clue.
+
+@ 13 | One-Time Pad | Random keys and perfect secrecy: the only cipher proven unbreakable. | perfect secrecy, Vernam, Shannon, Venona, random key | xor | 7,15,19
+I There is a cipher that nobody will ever break, however fast computers become. It was in use a century ago and needs only paper. You are not using it to read this page, and the reason why tells you a great deal about security in practice. // The **one-time pad** adds a random key, as long as the message, and never uses that key again.
+O State the rules of a one-time pad ; Explain perfect secrecy ; Show what goes wrong when a pad is reused
+S The rules | The key must be truly random, at least as long as the message, kept secret, and used once. Add each key letter to the message letter modulo 26, or XOR the bits. Break any one rule and the proof no longer applies.
+S Why it cannot be broken | Suppose you intercept `XQF`. With one key it reads YES. With another it reads *NOT*. For every three-letter word there is a key that produces it, and all keys are equally likely. The ciphertext gives you no reason to prefer any of them. Shannon called this **perfect secrecy**: seeing the ciphertext leaves your knowledge exactly as it was, apart from the length.
+S Why it is rare | To send a gigabyte you must first share a gigabyte of secret random key. If you have a safe way to do that, you could often have sent the message that way. Reuse is tempting and disastrous. XOR two ciphertexts made with the same pad and the key cancels, which leaves the two messages mixed together. Soviet offices reused some pages in the 1940s, and the American **Venona** project read parts of thousands of messages.
+H 1882 | Frank Miller describes a one-time system for telegraph bankers.
+H 1917 | Gilbert Vernam designs a teleprinter cipher using a key tape.
+H 1945 | Shannon proves perfect secrecy in a classified report, published in 1949.
+H 1943 | The Venona project begins, later exploiting reused Soviet pads.
+C What happens when a pad is used twice
+: C1 = M1 XOR K
+: C2 = M2 XOR K
+: C1 XOR C2 = M1 XOR K XOR M2 XOR K
+:           = M1 XOR M2        <- the key has vanished
+P Encrypt with dice | Roll a red and a blue die and compute (red − 1) × 6 + blue − 1, rerolling anything above 25 ; Write one key number above each letter of a short message ; Add them modulo 26 ; Decrypt by subtracting ; Shred the key, then ask whether anyone could now recover the message
+A Diplomatic hotlines have used one-time tape ; Numbers stations are widely believed to send pad-encrypted messages ; Stream ciphers imitate the pad by stretching a short key into a long stream
+T One-time pad = A cipher that combines a message with a random key of equal length, used once.
+T Perfect secrecy = The ciphertext reveals nothing about the message except its length.
+T Key reuse = Using the same key material for more than one message.
+T Stream cipher = A cipher that generates a long key stream from a short key.
+K Does a faster computer help against a one-time pad? | No. Every message of that length is equally possible, so there is no way to recognise the right one.
+K What does the ciphertext still reveal? | The length of the message, and the fact that one was sent.
+Q Which rule is NOT needed for a one-time pad? | The algorithm must be secret | The key must be random | The key must be used once | The key must match the message length | The method is public. Only the key is secret.
+Q What cancels when two ciphertexts from the same pad are XORed? | The key | The first message | The second message | Everything | The two copies of K remove each other.
+Q Who proved the pad gives perfect secrecy? | Claude Shannon | Gilbert Vernam | Alan Turing | Auguste Kerckhoffs | The proof appeared publicly in 1949.
+Q Why is the pad inconvenient? | The key is as large as the data | The sums are too slow for a computer to do | It works only on letters | It is slow to calculate | Sharing that much key safely is the hard part.
+Q What did Venona exploit? | Reused pad pages | A weak algorithm | Stolen computers | Short messages | Duplicate pages broke the once-only rule.
+X Encrypt CAB with the key 3, 25, 10. | C(2)+3 = F, A(0)+25 = Z, B(1)+10 = L. The result is FZL.
+X A company calls its product an unbreakable one-time pad with a 256-bit key for any file size. What is wrong? | The key is shorter than a large file, so it must be stretched or repeated. It is a stream cipher at best, and the proof does not apply.
+M A random, secret, single-use key as long as the message gives perfect secrecy. The cost of sharing such keys keeps the pad for special cases, while stream ciphers borrow its shape.
+Y Perfect secrecy exists and has a price ; Reusing a pad destroys it ; Doubt anyone who sells unbreakable encryption
+R Claude Shannon, Communication Theory of Secrecy Systems, 1949 ; Steven Bellovin, Frank Miller: Inventor of the One-Time Pad, 2011 ; NSA historical documents on Venona
+N r dice 0.4,0 Randomness | Dice, noise or another physical source.
+N a person 3.4,1.7 Sender | Holds one copy of the pad.
+N b woman 9.8,1.7 Receiver | Holds the only other copy.
+N e spy 6.6,3.5 Eavesdropper | Sees XQF. Every three-letter word is possible.
+N p book 6.6,0 Pad pages | Two identical copies, each page used once.
+G r>p=17 4 22 | Make the pad | Random numbers are printed in two copies only.
+G p*a=page 1, p*b=page 1 | Share it first | Both sides receive the pad ahead of time by a safe route. This is the expensive part.
+G a#b=XQF | Send and destroy | The sender adds page 1 to the message, then burns the page.
+G a#e=XQF, e | Nothing to work with | YES, NOT and MAP all fit some key, and all keys are equally likely.
+G a!e=page 1 again | The fatal shortcut | Use page 1 twice and the key cancels. The two messages can then be pulled apart.
+
+@ 14 | Binary Mathematics | Bits, bytes and binary operations: how computers write everything. | bit, byte, hexadecimal, ASCII, base 2, unicode | binary | 15,16,28
+I A computer stores a love letter, a song and a bank balance in the same way, as a long row of switches that are on or off. Each switch is a **bit**. Ciphers do not work on letters or pictures. They work on these bits. // Once you can read binary, the insides of AES and SHA-256 stop looking like magic.
+O Convert between decimal, binary and hexadecimal ; Explain how text becomes bytes ; Use AND, OR, NOT and shifts
+S Counting with two digits | In decimal, each place is worth ten times the one to its right. In binary it is worth twice as much: 1, 2, 4, 8, 16, 32, 64, 128. So `01001101` is 64 + 8 + 4 + 1 = 77. Eight bits make a **byte**, which can hold 256 values, from 0 to 255.
+S Hexadecimal, the short form | Long rows of bits are hard to read, so people group them in fours. Four bits have 16 values, written 0 to 9 and A to F. `0100 1101` is `4D`. A 256-bit hash becomes 64 hex digits, which is why fingerprints and keys look the way they do.
+S From text to bits | A standard table gives each character a number. In ASCII, A is 65 and a is 97, a difference of 32, which is a single bit. UTF-8 extends this to every script. The Odia letter ଓ takes three bytes. **Bitwise** operations then act on each position: AND keeps a 1 only where both have it, OR where either has it, NOT flips every bit, and a shift moves the row sideways, doubling or halving the number.
+H 1703 | Leibniz publishes an account of binary arithmetic.
+H 1854 | George Boole turns logic into algebra with true and false values.
+H 1937 | Shannon shows that switching circuits can carry out Boolean algebra.
+H 1963 | ASCII is published as a standard code for characters.
+C The letter M four ways
+: character     M
+: decimal       77
+: binary        0100 1101      64 + 8 + 4 + 1
+: hexadecimal   4D             4 x 16 + 13
+: lower case m  0110 1101      only the 32 bit has changed
+P Read your name in bits | Open the binary lab and type your first initial in capitals ; Copy its eight bits onto paper ; Mark which places are on and add their values ; Change the bit worth 32 and find the character you made ; Convert the byte to hex by splitting it into two groups of four
+A Colour codes such as #1F35A5 are three bytes in hex ; Network addresses and subnet masks use the AND operation ; File permissions on Linux are stored as groups of three bits
+T Bit = A single binary digit, 0 or 1.
+T Byte = Eight bits, able to hold 256 different values.
+T Hexadecimal = Base 16, written with 0 to 9 and A to F.
+T Bitwise operation = A logical operation applied to each pair of matching bits.
+K Why is hex preferred to decimal for keys? | Each hex digit is exactly four bits, so the pattern of bits can be read off directly.
+K How many values fit in 128 bits? | 2 to the power 128, about 3.4 × 10³⁸.
+Q What is 1010 in decimal? | 10 | 5 | 12 | 1010 | 8 + 2 = 10.
+Q What is the largest number in one byte? | 255 | 256 | 128 | 512 | All eight bits on add up to 255.
+Q Which hex pair equals 1111 0000? | F0 | 0F | FF | 15 | 1111 is F and 0000 is 0.
+Q 1100 AND 1010 gives | 1000 | 1110 | 0110 | 0101 | Only the first position has 1 in both.
+Q Shifting 00000110 left by one gives | 12 | 3 | 6 | 7 | The number 6 doubles to 12.
+X Convert 200 to binary and hex. | 128 + 64 + 8 = 11001000, which is C8.
+X How many bytes does the word KEY take in ASCII, and what are they in hex? | Three bytes: 4B 45 59.
+M Everything a computer protects is a row of bits. Binary place values, hex shorthand and a few bitwise operations are the working language of cryptography.
+Y Each place in binary doubles ; One hex digit is four bits ; Text is numbers under an agreed table
+R Code by Charles Petzold ; The Unicode Standard, chapter 2 ; Leibniz, Explication de l'arithmétique binaire, 1703
+N k laptop 0.4,0 Key press | You type M.
+N t list 3.6,1.7 Character table | Gives M the number 77.
+N b chip 6.8,0 Eight switches | 0100 1101.
+N h doc 6.8,3.2 Hex | The same bits in short form: 4D.
+N c gear 10,1.7 Cipher | Works on bits, never on letters.
+G k>t=M | Look it up | Every character has an agreed number. M is 77.
+G t>b=77 | Set the switches | 64, 8, 4 and 1 are on. The rest are off.
+G b>h=4D | Write it short | 0100 is 4 and 1101 is D.
+G b>c=01001101 | Ready for a cipher | A photo, a song and a letter all arrive here in the same form.
+
+@ 15 | XOR Encryption | Exclusive OR and bitwise operations: the reversible switch inside most ciphers. | XOR, exclusive or, bitwise, stream cipher, keystream | xor | 13,14,23
+I One tiny operation appears in almost every modern cipher. It compares two bits and answers *are they different?* If yes, 1. If no, 0. // Exclusive OR, or **XOR**, earns its place with a lovely property: do it twice with the same key and you are back where you started.
+O Compute XOR on bytes ; Explain why it reverses itself ; Recognise repeating-key XOR as weak
+S Four rules | 0 XOR 0 = 0. 0 XOR 1 = 1. 1 XOR 0 = 1. 1 XOR 1 = 0. Another way to see it: a key bit of 1 flips the message bit and a key bit of 0 leaves it alone. Flip twice and nothing has changed, so `(M XOR K) XOR K = M`. One operation encrypts and decrypts.
+S Why XOR and not AND or OR | With AND, a key bit of 0 always gives 0, so the message bit is lost for good. OR loses it when the key bit is 1. XOR never loses information. It is also balanced: if the key bit is random, the output is 0 or 1 with equal chance whatever the message bit was. That balance is the heart of the one-time pad.
+S Where people go wrong | A short key repeated over a long file is just a Vigenère cipher on bits. Worse, any place where the file contains zero bytes prints the key itself. Safe systems produce a **keystream** as long as the data from a strong cipher such as AES-CTR or ChaCha20, and never use the same keystream twice.
+H 1917 | Vernam's teleprinter cipher combines message and key tapes with an XOR circuit.
+H 1987 | Ron Rivest designs RC4, a fast stream cipher that later proves weak.
+H 2008 | Daniel Bernstein publishes ChaCha, now used across the web.
+C XOR in JavaScript
+: const m = 0b01001000;      // 72, the letter H
+: const k = 0b00110101;      // 53, the key
+: const c = m ^ k;           // 0b01111101 = 125
+: const back = c ^ k;        // 72 again
+: console.log(String.fromCharCode(back));   // "H"
+P Flip and flip back | Open the XOR lab and enter your initial ; Set the whole key to zero and see that nothing changes ; Turn on one key bit and watch which output bit moves ; Set all eight key bits and note that every bit flips ; Check that the opened row always matches the message
+A ChaCha20 and AES-CTR XOR a keystream with web traffic ; RAID 5 disks use XOR parity to rebuild a failed drive ; AES mixes in its round key with XOR
+T XOR = An operation that gives 1 when two bits differ and 0 when they match.
+T Keystream = A long stream of pseudo-random bits combined with a message.
+T Parity = A check value made by XORing data together.
+T Self-inverse = An operation that undoes itself when repeated.
+K What do you learn if you know both M and C for one position? | The key at that position, because M XOR C = K.
+K Is XOR itself secure or insecure? | Neither. Its safety depends entirely on the key being unpredictable and used once.
+Q What is 1101 XOR 1011? | 0110 | 1001 | 1111 | 1000 | The bits differ only in the middle two places.
+Q Why can AND not be used to encrypt? | It destroys message bits where the key is 0 | It gives a different answer each time it is run | It needs two keys | It works only on bytes | You could not recover those bits afterwards.
+Q Any value XORed with itself gives | 0 | 1 | the same value | 255 | All the bits match, so all the results are 0.
+Q A file contains many zero bytes and is XORed with a short repeating key. What appears in the ciphertext? | The key | Only zeros | Random noise | The filename | Zero XOR key equals key.
+Q How does a stream cipher avoid a short repeating key? | It stretches a short key into a long unpredictable stream | It reads the key backwards after each time through the file | It skips zero bytes | It hides the algorithm | The stream does not repeat in practice.
+X Compute 0x5A XOR 0xFF. | 0xA5. XOR with all ones flips every bit.
+X RAID stores A, B and P = A XOR B. The disk holding A fails. How do you recover it? | Compute B XOR P, which equals B XOR A XOR B = A.
+M XOR flips bits under the control of a key and reverses itself perfectly. With an unpredictable, never-reused keystream it is safe. With a short repeated key it is not.
+Y A 1 in the key means flip ; Doing it twice restores the message ; Safety comes from the keystream
+R Serious Cryptography by Jean-Philippe Aumasson, chapter 5 ; RFC 8439, ChaCha20 and Poly1305 ; Vernam, Cipher Printing Telegraph Systems, 1926
+N m letter 0.4,0 01001000 | The letter H.
+N k key 0.4,2.8 00110101 | The key byte.
+N x gear 4.6,1.4 XOR | Flips the message bit wherever the key has a 1.
+N c lock 7.6,0 01111101 | The sealed byte, 125.
+N o open 9.8,2.8 01001000 | H again.
+G m>x=0100 1000, k*x=0011 0101 | Line up the bits | Compare the message and the key, position by position.
+G x#c=0111 1101 | Flip where the key is 1 | Four key bits are 1, so four message bits flip.
+G k*x=same key, c#x=0111 1101 | Run it again | The same key flips the same four bits back.
+G x>o=0100 1000 | Home again | One operation did both jobs. That is why it sits inside so many ciphers.
+
+@ 16 | Modular Arithmetic | Remainders and clock maths: the number system that keys live in. | modulo, remainder, clock arithmetic, inverse, exponentiation | dh | 17,18,26
+I If it is 10 o'clock and you wait 5 hours, the clock reads 3, not 15. You have just done arithmetic modulo 12. Numbers run up to a limit, then wrap round to the start. // This looks like a curiosity. It turns out that some sums are easy to do on a clock and nearly impossible to undo, and public-key cryptography is built on that gap.
+O Reduce numbers modulo n ; Find modular inverses for small numbers ; Compute large powers by repeated squaring
+S Remainders | `a mod n` is what is left when a is divided by n. 17 mod 5 = 2, because 17 = 3 × 5 + 2. Two numbers with the same remainder are **congruent**, written 17 ≡ 2 (mod 5). You can reduce at any stage of adding or multiplying without changing the final answer, which keeps numbers small.
+S Dividing on a clock | There are no fractions here. To divide by 3 you multiply by its **inverse**, the number that gives 1. Modulo 7 the inverse of 3 is 5, since 3 × 5 = 15 ≡ 1. An inverse exists only when the number shares no factor with the modulus. Modulo 26, 2 has none, because every multiple of 2 is even.
+S Fast powers, slow logs | To find 3¹³ mod 17, square repeatedly: 3² = 9, 3⁴ = 81 ≡ 13, 3⁸ ≡ 169 ≡ 16. Then 13 = 8 + 4 + 1, so multiply 16 × 13 × 3 = 624 ≡ 12. Computers do this for 2,048-bit numbers in milliseconds. Going back, finding the 13 from the 12, is the **discrete logarithm problem**, and no fast method is known for large primes on ordinary computers.
+H c. 3rd to 5th century | Sunzi Suanjing poses the remainder puzzle behind the Chinese remainder theorem.
+H 1640 | Fermat states his little theorem about powers modulo a prime.
+H 1801 | Gauss sets out congruences in Disquisitiones Arithmeticae.
+C Repeated squaring
+: function power(base, exp, mod) {      // use BigInt values
+:   let result = 1n;
+:   base %= mod;
+:   while (exp > 0n) {
+:     if (exp & 1n) result = result * base % mod;
+:     base = base * base % mod;
+:     exp >>= 1n;
+:   }
+:   return result;
+: }
+: power(3n, 13n, 17n)   // 12n
+P Feel the one-way street | Work out 5⁶ mod 23 by hand using squares: 5² = 2, 5⁴ = 4, so 5⁶ = 8 ; Now try to find x where 5ˣ mod 23 = 19 without a calculator ; Count how many powers you had to try ; Open the lab, pick a bigger prime and compare the number of guesses ; Imagine a prime with 600 digits
+A ISBN and bank card check digits catch typing errors with modular sums ; Hash tables place data using a remainder ; RSA and Diffie-Hellman run entirely on modular powers
+T Modulus = The number at which counting wraps back to zero.
+T Congruent = Having the same remainder for a given modulus.
+T Modular inverse = The number that multiplies with a given number to leave 1.
+T Discrete logarithm = The exponent that turns one number into another in modular arithmetic.
+K Why does 4 have no inverse modulo 10? | It shares the factor 2 with 10, so its multiples are always even and never leave 1.
+K Why reduce after each multiplication? | The numbers stay below the square of the modulus. Otherwise the powers would have more digits than memory could hold.
+Q What is 29 mod 6? | 5 | 4 | 3 | 6 | 29 = 4 × 6 + 5.
+Q What is the inverse of 3 modulo 10? | 7 | 3 | 5 | 9 | 3 × 7 = 21, which leaves 1.
+Q It is 9 o'clock. What will a 12-hour clock show after 50 hours? | 11 | 9 | 1 | 7 | 50 mod 12 = 2, and 9 + 2 = 11.
+Q Which task is hard for large primes on ordinary computers? | Finding the exponent from the result | Raising to a power | Multiplying two values and reducing them | Finding a remainder | That is the discrete logarithm problem.
+Q A number has an inverse modulo n when it | shares no factor with n except 1 | is smaller than n | leaves no remainder when divided by n | is prime | The condition is being coprime with n.
+X Compute 7⁴ mod 10. | 49 ≡ 9, and 9² = 81 ≡ 1. The answer is 1.
+X Use that result to find the last digit of 7¹⁰⁰. | 100 = 4 × 25, so 7¹⁰⁰ ≡ 1²⁵ = 1. The last digit is 1.
+M Modular arithmetic wraps numbers round a limit. Powers are quick to compute and hard to reverse, and that imbalance supports key exchange and digital signatures.
+Y Only the remainder matters ; Division means multiplying by an inverse ; Easy one way and hard the other is the basis of public keys
+R A Friendly Introduction to Number Theory by Joseph Silverman ; Gauss, Disquisitiones Arithmeticae ; Khan Academy, Modular arithmetic unit
+N s person 0.4,1.4 Start: 5 | A public base number.
+N c clock 5,0 Clock of 23 | Every result wraps to stay under 23.
+N r doc 9.6,1.4 Result: 8 | Easy to compute, safe to publish.
+N e spy 5,3.4 Reverse? | Must find the exponent from 8.
+G s>c=5 x 5 = 2 | Multiply and wrap | 25 passes 23 and wraps to 2.
+G s>c=power 6, c>r=8 | Go round many times | Squaring reaches 5⁶ in a few steps. The answer is 8.
+G r>e=8 | Try to go back | 8 says nothing about how many turns were made.
+G e!c=1? 2? 3? | Guessing is all that is left | With 23 it takes seconds. With a 600-digit prime nobody knows a workable way on ordinary computers.
+
+@ 17 | Prime Numbers | The atoms of arithmetic, and why multiplying two of them makes a lock. | prime, factorization, sieve, Miller-Rabin, RSA modulus | rsa | 18,26,76
+I Seven people cannot be split into equal teams. Neither can 11 or 13. Numbers with no divisors except 1 and themselves are **primes**, and every other whole number above 1 is built by multiplying them, in only one way. // Multiplying two large primes takes a computer a microsecond. Finding them again from the answer has defeated everyone who has tried at the sizes used today.
+O Test small numbers for primality ; Factor by trial division ; Explain why factoring protects RSA
+S Finding primes | The **sieve of Eratosthenes** lists numbers and crosses out multiples of 2, then 3, then 5. What remains is prime. To test one number you need only try divisors up to its square root: if 97 had a factor above 9.8, its partner would be below it. Primes never run out. Euclid proved that more than 2,000 years ago.
+S Finding huge primes | A cryptographic prime has about 300 digits, so trial division is hopeless. Software picks a random odd number and runs the **Miller-Rabin** test, which either proves the number composite or says it is probably prime. Forty rounds with random choices push the chance of error below 1 in 2⁸⁰. Near 1,024 bits roughly one odd number in 355 is prime, so a search ends quickly.
+S Factoring is the hard direction | 61 × 53 = 3,233 is easy. Recovering 61 and 53 from 3,233 takes some trial. The best public result for a hard number of this kind is RSA-250, with 250 digits or 829 bits, factored in 2020 using about 2,700 core-years. RSA keys of 2,048 bits have 617 digits, and the effort climbs steeply with size.
+H c. 300 BCE | Euclid proves there are infinitely many primes.
+H c. 240 BCE | Eratosthenes describes his sieve.
+H 1976 | Gary Miller's work leads to the Miller-Rabin primality test, completed by Michael Rabin in 1980.
+H 2020 | An international team factors RSA-250, a number with 250 digits.
+C Trial division
+: function factor(n) {
+:   const f = [];
+:   for (let d = 2; d * d <= n; d++)
+:     while (n % d === 0) { f.push(d); n /= d; }
+:   if (n > 1) f.push(n);
+:   return f;
+: }
+: factor(3233)     // [53, 61]
+: factor(360)      // [2, 2, 2, 3, 3, 5]
+P Race multiplication against factoring | Ask a friend to choose two primes between 50 and 150 and multiply them on a calculator ; Time how long that takes ; Now find the two primes from the answer, using trial division ; Compare the times ; Repeat with primes near 1,000 and see how the gap grows
+A RSA public keys contain the product of two secret primes ; Diffie-Hellman uses a large public prime as its modulus ; Hash tables often use a prime number of slots to spread data evenly
+T Prime = A whole number above 1 with no divisors except 1 and itself.
+T Composite = A whole number above 1 that is not prime.
+T Factorization = Writing a number as a product of primes.
+T Primality test = A method that decides whether a number is prime without factoring it.
+K Why stop trial division at the square root? | Factors come in pairs. If neither is at or below the square root, their product would be larger than the number.
+K Can we know a number is composite without knowing its factors? | Yes. Miller-Rabin shows that a property of primes fails, which proves it composite and reveals no factor.
+Q Which of these is prime? | 97 | 91 | 87 | 51 | 91 = 7 × 13, 87 = 3 × 29 and 51 = 3 × 17.
+Q To test 143 by trial division, how far must you go? | Up to 11 | Up to 143 | Up to 71 | Up to 7 | The square root of 143 is just below 12, and 11 divides it.
+Q What is the prime factorization of 84? | 2 × 2 × 3 × 7 | 4 × 21 | 2 × 42 | 3 × 28 | Every factor must itself be prime.
+Q What does Miller-Rabin give for a large prime? | A very strong probability that it is prime | Its two factors | A list of every number that divides it | A guaranteed proof | It can prove compositeness but only suggests primality.
+Q Why does RSA use primes of about 300 digits? | Multiplying is easy but factoring the product is not | Small primes do not exist | Smaller primes have all been published and may not be reused | Computers cannot store small numbers | The gap between the two directions is the lock.
+X Factor 1,001. | 7 × 11 × 13.
+X Show that 101 is prime. | Its square root is about 10.05. None of 2, 3, 5 or 7 divides 101, so it is prime.
+M Primes build all whole numbers, and large ones are easy to find and multiply. Splitting their product is hard at today's key sizes, which gives RSA its strength.
+Y Test divisors only up to the square root ; Finding primes is easy and factoring is hard ; The difficulty is observed, not proven
+R Prime Obsession by John Derbyshire ; The Music of the Primes by Marcus du Sautoy ; Boudot and others, Comparing the difficulty of factorization and discrete logarithm, 2020
+N p dice 0.4,0 Prime 61 | Chosen at random, tested, kept secret.
+N q dice 0.4,3 Prime 53 | A second secret prime.
+N m gear 4.4,1.5 Multiply | One quick step.
+N n doc 7.4,0 3,233 | Safe to publish.
+N a spy 9.8,3 Attacker | Wants 61 and 53 back.
+G p>m=61, q>m=53 | Pick two primes | They stay secret.
+G m>n=3233 | Multiply | A computer does this in a microsecond, even for 300-digit primes.
+G n>a=3233 | Publish the product | The attacker has the number, and in principle that is all they need.
+G a!n=2? 3? 5?... | Pull it apart | A few dozen divisions for 3,233. For 617 digits no known method finishes on ordinary computers.
+
+@ 18 | Number Theory | GCD, LCM and the Euclidean algorithm: a 2,300-year-old routine still running in your browser. | gcd, lcm, Euclid, Bezout, totient, coprime | rsa | 16,17,26
+I You have two ropes, 48 metres and 36 metres, and want to cut both into equal pieces with nothing left over. The longest possible piece is 12 metres, the **greatest common divisor**. // Euclid described a fast way to find it around 300 BCE. An extended form of the same routine produces the private half of every RSA key.
+O Find a GCD by Euclid's method ; Relate GCD and LCM ; Use the extended method to get an inverse
+S Euclid's algorithm | Replace the larger number with the remainder after dividing it by the smaller, and repeat until the remainder is 0. For 252 and 198: 252 mod 198 = 54, 198 mod 54 = 36, 54 mod 36 = 18, 36 mod 18 = 0. The GCD is 18. Each pair of steps at least halves the numbers, so even 600-digit values take only a few thousand steps.
+S LCM and coprime numbers | The **least common multiple** is the smallest number both divide. The two are linked: GCD × LCM = a × b. Two numbers with GCD 1 are **coprime**. They need not be prime themselves: 8 and 15 are coprime. Euler's totient φ(n) counts how many numbers below n are coprime with it. For a product of two different primes, φ(pq) = (p − 1)(q − 1).
+S Running it backwards | Bézout's identity says there are whole numbers x and y with ax + by = GCD(a, b). The extended algorithm finds them by tracing the steps back. If the GCD of e and φ is 1, then ex + φy = 1, which means ex leaves remainder 1 when divided by φ. So x is the inverse of e. In RSA that is the private exponent.
+H c. 300 BCE | Euclid's Elements, Book VII, describes the algorithm.
+H 499 | Aryabhata describes the kuttaka, a method for equations of the same kind.
+H 1763 | Euler publishes his generalisation of Fermat's little theorem.
+H 1977 | Rivest, Shamir and Adleman use the extended algorithm to make private keys.
+C Extended Euclid
+: function egcd(a, b) {
+:   if (b === 0) return [a, 1, 0];
+:   const [g, x, y] = egcd(b, a % b);
+:   return [g, y, x - Math.floor(a / b) * y];
+: }
+: egcd(17, 3120)  // [1, -367, 2]
+: // -367 mod 3120 = 2753, the inverse of 17
+P Tile a floor | Draw a rectangle 21 squares by 15 squares ; Cut off the largest square you can: 15 by 15 ; From the 6 by 15 strip left over, cut 6 by 6 squares ; Continue until nothing is left ; The side of the last square is the GCD: 3
+A Fractions are simplified by dividing by the GCD ; Gear teeth counts are chosen coprime so wear is spread evenly ; Planners use the LCM to find when repeating schedules coincide
+T Greatest common divisor = The largest number that divides two numbers exactly.
+T Coprime = Sharing no common factor except 1.
+T Euler's totient = The count of numbers below n that are coprime with n.
+T Extended Euclidean algorithm = Euclid's method carried back to find x and y in ax + by = gcd.
+K How would you get the LCM of 12 and 18 from their GCD? | The GCD is 6, so the LCM is 12 × 18 ÷ 6 = 36.
+K Why must e be coprime with φ(n) in RSA? | Otherwise e has no inverse and no private key exists.
+Q What is the GCD of 48 and 36? | 12 | 6 | 4 | 144 | 48 mod 36 = 12 and 36 mod 12 = 0.
+Q Which pair is coprime? | 14 and 25 | 12 and 18 | 21 and 35 | 10 and 4 | 14 = 2 × 7 and 25 = 5 × 5 share nothing.
+Q What is φ(15)? | 8 | 14 | 15 | 4 | 15 = 3 × 5, so φ = 2 × 4 = 8.
+Q When does Euclid's algorithm stop? | When the remainder is 0 | When the remainder is 1 | After ten steps | When both numbers are prime | The last non-zero remainder is the GCD.
+Q In RSA, what does the extended algorithm produce? | The private exponent | The two primes | The ciphertext | The public modulus | It finds the inverse of e modulo φ(n).
+X Find the GCD of 1,071 and 462. | 1071 mod 462 = 147, 462 mod 147 = 21, 147 mod 21 = 0. The GCD is 21.
+X Two buses leave together and return every 12 and 20 minutes. When do they next leave together? | After the LCM of 12 and 20, which is 60 minutes.
+M Euclid's algorithm finds common divisors by repeated remainders. Its extended form gives modular inverses, which is how a public exponent gets its private partner.
+Y Remainders shrink numbers quickly ; Coprime does not mean prime ; Old mathematics makes modern keys
+R Euclid, Elements, Book VII ; The Art of Computer Programming, volume 2, by Donald Knuth ; An Introduction to the Theory of Numbers by Hardy and Wright
+N a list 0.4,0 252 | The larger number.
+N b list 0.4,3 198 | The smaller number.
+N m gear 4.6,1.5 Remainder | Divide and keep what is left.
+N g coin 7.6,0 GCD 18 | The last remainder before 0.
+N k key 9.8,3 Inverse | Found by retracing the steps.
+G a>m=252, b>m=198 | Divide | 252 mod 198 leaves 54. Drop the 252.
+G m>b=54, b>m=36 | Repeat | 198 mod 54 leaves 36, then 54 mod 36 leaves 18.
+G m>g=18 | Stop at zero | 36 mod 18 leaves 0, so 18 is the greatest common divisor.
+G g>m=trace back, m*k=x and y | Run it in reverse | Following the steps back gives x and y. In RSA one of them is the private key.
+
+@ 19 | Random Number Generation | Entropy, true randomness and the generators that make keys unpredictable. | entropy, CSPRNG, seed, noise, dice, getRandomValues | password | 13,41,20
+I Ask ten people for a random number from 1 to 10 and far too many will say 7. People are poor at randomness, and simple software is not much better. A key that can be guessed is no key at all. // This chapter covers where unpredictability comes from, how it is measured, and which function to call when you need it.
+O Define entropy in bits ; Separate true, ordinary and cryptographic generators ; Choose the right function in code
+S Measuring surprise | **Entropy** counts how many yes-or-no guesses separate an attacker from your secret. A fair coin has 1 bit. A fair die has log₂ 6, about 2.58 bits. A random byte has 8. What matters is how the value was chosen, not how it looks: `Tr0ub4dor` looks messy, but if it came from a common word and predictable swaps, its entropy is low.
+S Three kinds of generator | A **true random** generator measures physical noise such as electrical jitter. An ordinary **pseudo-random** generator stretches a starting value, the seed, into a sequence that is good enough for games. After a few outputs an observer can often predict the rest. A **cryptographically secure** generator, or CSPRNG, also stretches a seed, but predicting its next output is as hard as breaking a strong cipher.
+S What your computer does | The operating system gathers noise from hardware timing, device events and a chip-level source, mixes it into a pool, and feeds a CSPRNG. Programs should ask it: `crypto.getRandomValues` in a browser, `secrets` in Python, `/dev/urandom` on Linux. In 2008 a small edit to OpenSSL in Debian left the process ID as nearly the only source of variation, so just 32,768 keys were possible for each type and size.
+H 1951 | Von Neumann jokes that anyone using arithmetic to make random digits is in a state of sin.
+H 1955 | RAND publishes A Million Random Digits, made with an electronic noise source.
+H 2008 | A Debian bug is found to have produced guessable keys for about two years.
+H 2012 | Researchers find thousands of internet devices sharing prime factors because of poor randomness.
+C Right and wrong in the browser
+: // Wrong for secrets: predictable
+: const bad = Math.random();
+:
+: // Right: 16 random bytes from the system
+: const key = crypto.getRandomValues(new Uint8Array(16));
+: const hex = [...key].map(b => b.toString(16).padStart(2, "0")).join("");
+P Test your own randomness | Write down 100 coin flips from imagination ; Toss a real coin 100 times and record it ; Count the longest run of heads in each list ; Real lists usually contain a run of six or more, imagined ones rarely do ; Ask a friend to guess which is which
+A Session cookies must be unpredictable or accounts can be hijacked ; Lotteries use audited physical draws ; Cloudflare films a wall of lava lamps as one of its entropy sources
+T Entropy = A measure, in bits, of how unpredictable a value is.
+T Seed = The starting value from which a generator produces its sequence.
+T CSPRNG = A generator whose output cannot be predicted even after seeing earlier output.
+T True random number generator = A device that draws randomness from a physical process.
+K Can a CSPRNG be safe if its seed is guessable? | No. The attacker runs the same generator from the same seed and gets the same keys.
+K How many bits of entropy are in a random four-digit PIN? | log₂ 10,000, about 13.3 bits.
+Q Which function suits a password reset token? | crypto.getRandomValues | Math.random | The current time | A counter | Only the first is designed to be unpredictable.
+Q Entropy depends on | how the value was chosen | how strange it looks | how long it took to type | the alphabet's name | A messy string from a predictable recipe is easy to guess.
+Q How many bits are in 5 rolls of a fair die, roughly? | 12.9 | 5 | 30 | 7.8 | 5 × 2.585 is about 12.9.
+Q What went wrong in Debian's OpenSSL? | Almost all sources of entropy were removed | The cipher was changed | Keys were published | The keys were sent to a public server by mistake | Only a small number of keys could ever be produced.
+Q Which is a true random source? | Electrical noise in a circuit | A seeded formula | The digits of pi | A shuffled playlist algorithm | The others follow from a rule or a seed.
+X A word is picked at random from a list of 7,776. How many bits does it add? | log₂ 7,776, about 12.9 bits. The list is made for five dice rolls.
+X Why is the time of day a poor seed? | An attacker knows roughly when the key was made. Even at millisecond precision, one day has only 86.4 million values, about 26 bits.
+M Security rests on values an attacker cannot predict. Entropy measures that, physical noise supplies it, and a cryptographic generator stretches it safely.
+Y Count how a value was chosen, not how it looks ; Never use an ordinary generator for secrets ; Ask the operating system for randomness
+R NIST SP 800-90A, on random bit generators ; Heninger and others, Mining Your Ps and Qs, 2012 ; Randomness 101, in Serious Cryptography, chapter 2
+N n wave 0.4,0 Physical noise | Heat, jitter and timing that nobody can predict.
+N p funnel 3.6,1.7 Entropy pool | Mixes many weak sources into one strong seed.
+N g gear 6.8,0 CSPRNG | Stretches the seed into as many bytes as needed.
+N k key 10,1.7 Your keys | Unpredictable to everyone else.
+N m clock 3.6,3.6 Clock seed | Looks random. The attacker also owns a clock.
+G n>p=jitter | Gather | Many small surprises are collected. No single one has to be perfect.
+G p>g=256 bits | Seed | Once the pool holds enough entropy it seeds the generator.
+G g*k=key bytes | Stretch | Seeing one output does not help to predict the next.
+G m!g=10:42:07 | The bad seed | If the seed is just the time, an attacker tries every moment of the day and rebuilds your key.
+
+@ 20 | Cryptographic Attacks | Brute force, dictionaries, frequency and side channels: how systems really fall. | brute force, side channel, dictionary, birthday, replay, downgrade | password | 9,28,64
+I Attackers seldom break the mathematics. They go round it. They guess the password, listen to the power supply, replay yesterday's message or persuade a server to use an old, weak cipher. // Knowing the families of attack lets you ask better questions of any system: what does this protect against, and what does it leave open?
+O Sort attacks into families ; Estimate brute-force time from key size ; Match a defence to each attack
+S Searching | **Brute force** tries every key. Each added bit doubles the work. At a trillion guesses a second, 56 bits falls within a day, 80 bits takes about 38,000 years and 128 bits takes about 10¹⁹ years. A **dictionary attack** tries likely values first, which is why human passwords fall while random keys do not.
+S Using structure | Frequency analysis uses the shape of language. The **birthday attack** uses chance: among 23 people two probably share a birthday, and in the same way two inputs with an equal n-bit hash turn up after about 2 to the power n/2 tries, not 2ⁿ. This is why a 128-bit hash gives only 64 bits of protection against collisions.
+S Going round | A **side-channel attack** measures time, power, sound or heat. If a comparison stops at the first wrong character, the time taken reveals how much was right. A **replay attack** resends a valid message, such as *open the gate*. A **downgrade attack** interferes with setup so both sides agree on an old weak version. Defences are constant-time code, a fresh number in each message, and refusing old versions.
+H 1996 | Paul Kocher shows that timing measurements can reveal private keys.
+H 1998 | The EFF's Deep Crack finds a DES key in 56 hours.
+H 2014 | The POODLE attack uses downgrades to reach the outdated SSL 3.0.
+H 2017 | Researchers publish the first practical SHA-1 collision, called SHAttered.
+C A leaky check and a safe one
+: // Leaky: returns sooner when the first letters are wrong
+: for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+:
+: // Constant time: always looks at every character
+: let diff = 0;
+: for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+: return diff === 0;
+P Play the timing game | Ask a friend to write a secret three-digit number ; You guess, and they check digit by digit, saying stop at the first wrong digit ; Note where they stop each time ; Count how many guesses you need ; Repeat with them saying only yes or no, and compare: about 15 guesses against about 500
+A Smart card makers add noise to hide power patterns ; Garage remotes use rolling codes to defeat replay ; Browsers dropped SSL 3.0 and early TLS to stop downgrades
+T Dictionary attack = Trying likely passwords or phrases before random ones.
+T Side channel = Information leaked by the physical behaviour of a system.
+T Replay attack = Resending a captured valid message to repeat its effect.
+T Birthday attack = Finding two inputs with the same hash faster than expected, using probability.
+K Why does one more key bit matter? | It doubles the number of keys, so ten more bits multiply the work by about a thousand.
+K Does encryption alone stop replay? | No. The attacker does not need to read a message in order to send it again.
+Q How much harder is a 60-bit key than a 50-bit key to brute force? | About 1,000 times | 10 times | Twice | 60 times | Two to the power 10 is 1,024.
+Q Measuring how long a password check takes is | a side-channel attack | a replay attack | a birthday attack | a dictionary attack | Time is unintended information.
+Q Which defence stops replay? | A fresh number or timestamp in every message | Encrypting the message twice with two separate keys | A bigger font | Hiding the algorithm | The receiver rejects numbers it has already seen.
+Q About how many hashes find a collision in a 128-bit hash? | 2⁶⁴ | 2¹²⁸ | 2³² | 128 | The birthday effect halves the exponent.
+Q A downgrade attack makes both sides | use an older, weaker version | reveal their passwords | restart the server | connect through a slower, longer route | It interferes with negotiation at the start.
+X How long does a 40-bit key last at one billion guesses a second? | 2⁴⁰ is about 1.1 × 10¹², so about 1,100 seconds, or 18 minutes.
+X A lock on a gate opens when it hears an encrypted OPEN message that never changes. Name the attack and a fix. | Replay. Include a counter or a random challenge so each message works once.
+M Attacks search, exploit structure or avoid the mathematics entirely. Sound systems use enough bits, leave no pattern, leak nothing through behaviour and refuse stale or outdated messages.
+Y Each extra bit doubles the search ; Hash strength against collisions is half its length ; Many real breaks come from the implementation
+R Paul Kocher, Timing Attacks on Implementations of Diffie-Hellman, RSA, DSS, 1996 ; Security Engineering by Ross Anderson, chapter 19 ; Applied Cryptography by Bruce Schneier
+N s lock 5,1.6 The system | A strong cipher inside a real product.
+N b dice 0.6,0 Brute force | Tries every key. Defeated by enough bits.
+N d book 9.4,0 Dictionary | Tries likely passwords first.
+N t clock 0.6,3.3 Timing | Measures how long each answer takes.
+N r letter 9.4,3.3 Replay | Resends yesterday's valid message.
+G b!s=2^128 keys | Through the front | Hopeless against a random 128-bit key, however fast the machine.
+G d!s=sachin123 | Through the user | A person chose the password, so the attacker guesses as a person would.
+G t!s=3 ms or 4 ms | Through the walls | A tiny delay shows that the first letters were right.
+G r!s=OPEN | Through the past | The message was valid once. Without a fresh number it is valid again.

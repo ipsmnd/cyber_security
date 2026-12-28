@@ -1,0 +1,467 @@
+# 7 | Cybersecurity & Critical Infrastructure | Intermediate
+D Defending networks, clouds and power systems: principles, threats, lawful testing and recovery.
+OB Apply the CIA triad and risk thinking ; Describe common threats without fear or myth ; Plan a calm response to an incident
+PR Course 4 for networking basics ; Curiosity about how organisations work
+OUT Prioritise fixes by risk ; Explain segmentation of an industrial network ; Write a one-page incident plan
+
+@ 61 | Cybersecurity Fundamentals | The CIA triad, risk and defence in depth: how defenders think. | CIA triad, risk, defence in depth, NIST CSF, threat, control | | 2,62,64
+I No system is perfectly secure, and chasing perfection wastes money that would be better spent elsewhere. Defenders ask a different question: what matters most here, what could go wrong, and what is worth doing about it? // This chapter supplies the vocabulary for that conversation.
+O Use the CIA triad on a real system ; Calculate a simple risk ; Design layers of defence
+S The triad | **Confidentiality**: only the right people see it. **Integrity**: it is correct and unaltered. **Availability**: it works when needed. Different systems rank these differently. A newspaper's site cares about integrity and availability. A diary cares about confidentiality. For a hospital ventilator, availability comes first.
+S Threat, vulnerability, risk | A **threat** is something that could cause harm. A **vulnerability** is a weakness it could use. **Risk** combines how likely that is with how bad it would be. An unlocked shed with a broken chair inside is a large vulnerability and a small risk. You can *reduce* a risk, *avoid* it, *transfer* it through insurance, or *accept* it knowingly.
+S Layers | **Defence in depth** assumes that every single control will fail one day. A phishing email meets a filter, then a trained reader, then a second login factor, then limited permissions, then monitoring, then backups. The attacker must beat them all. Frameworks give this a structure. NIST's Cybersecurity Framework 2.0 uses six functions: govern, identify, protect, detect, respond and recover.
+H 1971 | Creeper, an experimental program, moves between ARPANET computers.
+H 1988 | The Morris worm disrupts a large share of the early internet, and the first CERT is founded.
+H 2004 | CERT-In, India's national incident response team, begins work.
+H 2024 | NIST releases version 2.0 of its Cybersecurity Framework.
+C A small risk table (score = likelihood x impact, each 1 to 5)
+: asset            what could happen        L   I   score   action
+: customer list    phishing leads to theft  4   4    16     second factor, training
+: website          offline for a day        3   3     9     backup host
+: old printer      misuse                   2   1     2     accept, replace next year
+: payroll files    ransomware               3   5    15     offline backups, patching
+P Assess your home | List five digital things you would hate to lose or expose ; Give each a likelihood and an impact from 1 to 5 ; Multiply and sort ; Choose one action for each of the top two and do one today ; Set a date to review the list
+A Banks must report how they manage technology risk ; Small shops use the same table to decide on backups ; Insurers ask about these controls before offering cover
+T CIA triad = Confidentiality, integrity and availability, the three aims of security.
+T Vulnerability = A weakness that could be used to cause harm.
+T Risk = The combination of how likely a harm is and how serious it would be.
+T Defence in depth = Using several independent layers so that one failure is not fatal.
+K Can accepting a risk be good security? | Yes, if it is a deliberate decision by the right person, written down and reviewed.
+K Why should layers be independent? | If one trick defeats them all, there was really only one layer.
+Q Ransomware that locks files mainly attacks | availability | confidentiality | authenticity of email | Moore's law | The files exist but cannot be used. Many gangs also steal data, which adds a confidentiality breach.
+Q A vulnerability is | a weakness | an attacker | a loss | a backup | It becomes a risk when a threat could use it.
+Q Likelihood 2 and impact 5 give a score of | 10 | 7 | 3 | 25 | The simple method multiplies them.
+Q Buying insurance is an example of | transferring risk | avoiding risk | removing a vulnerability | detecting an attack | Someone else bears part of the cost.
+Q Which best shows defence in depth? | Filter, training, second factor and backups | The same antivirus installed twice on each computer | A longer password policy document | Two copies of the same antivirus | The layers differ in kind and fail separately.
+X Rank confidentiality, integrity and availability for an online exam result service. | Integrity first, since marks must be right. Confidentiality next. Availability matters most on results day.
+X Name a risk you might avoid altogether. | A small shop could avoid storing card numbers by using a payment provider.
+M Security aims to keep information confidential, correct and available, in proportion to risk. Independent layers and planned recovery accept that some controls will fail.
+Y Rank the three aims for each system ; Risk is likelihood times impact ; Plan for failure as well as prevention
+R NIST Cybersecurity Framework 2.0 ; Security Engineering by Ross Anderson ; CERT-In guidelines for small organisations
+N x letter 0.4,1.6 Phishing email | Aims for the customer list.
+N f funnel 3,0 Mail filter | Stops most of them.
+N h person 5.2,2.6 Trained reader | Reports what looks odd.
+N m phone 7.4,0 Second factor | A stolen password is not enough.
+N d data 9.9,1.6 Data and backup | Limited access, and copies offline.
+G x!f=1,000 sent | Layer one | The filter blocks 990. Ten get through, because no filter is perfect.
+G f!h=10 arrive | Layer two | Nine readers notice. One person clicks and types a password.
+G h!m=password, m | Layer three | The thief has the password but not the phone.
+G m>d=blocked, d | And if that fails | Narrow permissions limit the damage and offline backups allow recovery.
+
+@ 62 | Network Security | Firewalls, segmentation and the idea of trusting nothing by default. | firewall, segmentation, DMZ, IDS, zero trust, VLAN | | 31,61,68
+I In 2013 thieves stole 40 million card numbers from the shops of an American retailer. They got in with a login stolen from a company that serviced its refrigeration systems. Nothing stopped them from travelling from that small doorway to the tills. // Keeping people out matters. Keeping them from *moving around* once they are in matters just as much.
+O Explain what a firewall decides ; Draw a segmented network ; Describe zero trust
+S Firewalls | A **firewall** compares traffic with rules and allows or drops it. A simple one looks at addresses and ports. A **stateful** one remembers conversations, so it lets in replies to requests you made and blocks strangers. The last rule should always be *deny everything else*. A web application firewall looks inside requests for hostile patterns.
+S Segmentation | Divide the network into zones by purpose and allow only necessary traffic between them. Public servers sit in a **DMZ**, separate from staff machines. Tills, guests, cameras and accounts each get their own zone. A break-in at the guest Wi-Fi then meets another locked door. At home, putting smart bulbs on the guest network uses the same idea.
+S Watching, and zero trust | An **intrusion detection system** looks for known attack patterns or unusual behaviour. An intrusion *prevention* system can block as well. The older model trusted anyone inside the wall. **Zero trust** drops that assumption: every request is checked for identity, device health and permission, wherever it comes from. Remote work and cloud services made the old wall hard to draw.
+H 1980s | Engineers at Digital Equipment Corporation develop early packet filters.
+H 1994 | Check Point popularises stateful inspection firewalls.
+H 2010 | John Kindervag at Forrester gives zero trust its name.
+H 2013 | The Target breach shows the danger of flat networks.
+H 2020 | NIST publishes SP 800-207 on zero trust architecture.
+C Firewall rules, read from the top
+: #  from          to            port   action
+: 1  internet      web server    443    allow
+: 2  web server    database      5432   allow
+: 3  staff         web server    443    allow
+: 4  guest Wi-Fi   internet      any    allow
+: 5  any           any           any    DENY and log
+: Guests cannot reach the database: only rule 5 matches.
+P Segment a school on paper | Draw boxes for staff laptops, the student lab, the marks server, cameras and guest Wi-Fi ; Draw an arrow only where one box truly needs another ; Label each arrow with its purpose ; Imagine that a camera is taken over and trace how far it can go ; Remove one arrow and check that work can still happen
+A Payment card rules reward shops that separate their tills ; Hospitals isolate medical devices that cannot be updated ; Remote staff reach single applications through identity-aware gateways
+T Firewall = A device or program that allows or blocks traffic according to rules.
+T Segmentation = Dividing a network into zones with controlled links between them.
+T DMZ = A zone for public-facing servers, separate from the internal network.
+T Zero trust = A model in which no request is trusted because of its location alone.
+K Why log what the last rule denies? | The record shows probing, and it helps to find legitimate traffic that you blocked by mistake.
+K Does a VPN make a network zero trust? | No. A VPN often places a user inside the wall with wide access. Zero trust checks each request.
+Q What should the final firewall rule be? | Deny everything else | Allow everything else | Allow staff | Encrypt everything | Anything not expected is refused.
+Q What does segmentation limit? | How far an intruder can move | How many people may use the internet | Password length | The number of staff | Each zone boundary is another barrier.
+Q A stateful firewall differs because it | remembers ongoing conversations | encrypts everything that passes through | guesses passwords | replaces the router | It can tell a reply from an unexpected request.
+Q Zero trust means | check every request, wherever it comes from | trust no employees at all | switch off the network | refuse all connections from outside the office | Being inside the office grants nothing by itself.
+Q Where should a public web server sit? | In a DMZ | On the accounts network | On a manager's laptop | On the guest Wi-Fi | If it is broken into, internal systems remain separated.
+X Using the rule table, can guest Wi-Fi reach the web server on port 443? | Rule 4 allows guests to the internet only. If the server counts as internal, rule 5 blocks it. A clear definition of *internet* in the rules is needed.
+X What single change would most have limited the 2013 breach? | Separating the supplier's access from the network that carried the tills.
+M Firewalls decide what may pass, segmentation stops intruders from spreading and monitoring spots what got through. Zero trust applies those checks to every request.
+Y Deny by default ; Draw zones around purposes ; Being inside is not proof of being trusted
+R NIST SP 800-207, Zero Trust Architecture ; US Senate report on the Target breach, 2014 ; Building Internet Firewalls by Zwicky, Cooper and Chapman
+N i globe 0.4,1.6 Internet | Customers and strangers alike.
+N f wall 3.4,1.6 Firewall | Five rules. The last one is deny.
+N w server 6.4,0 Web server | In the DMZ.
+N d data 9.9,0 Database | Talks only to the web server.
+N g phone 6.4,3.3 Guest Wi-Fi | Internet only.
+N t card 9.9,3.3 Tills | Their own zone.
+G i>f=port 443, f>w=allowed | The public door | Web traffic is allowed to reach the web server and nothing else.
+G w>d=query | One narrow path | The web server may ask the database. Nobody else may.
+G i!f=port 3389, f | Refused and logged | Nothing matches, so the last rule drops it.
+G g!t=let me in, t | No sideways movement | A guest device cannot reach the tills. In a flat network nothing would have stopped it.
+
+@ 63 | Malware and Threats | Viruses, worms, trojans and ransomware, and what stops them. | malware, ransomware, virus, worm, trojan, phishing, WannaCry, backup | | 61,64,70
+I On 12 May 2017 hospital screens across England turned red and demanded payment. The program behind it, WannaCry, spread by itself from machine to machine in over 150 countries. The fix for the flaw it used had been available for two months. // Knowing how malicious software behaves helps you to choose defences that matter. This chapter describes behaviour and protection, not construction.
+O Classify malware by how it spreads and what it does ; Outline a ransomware attack ; Apply the backup rule
+S Names for behaviour | A **virus** attaches to a file and needs someone to open it. A **worm** spreads by itself across a network. A **trojan** pretends to be something useful. **Spyware** watches. **Ransomware** locks data and demands money. A **botnet** is a crowd of infected machines under remote control. One program can be several of these at once.
+S How a ransomware attack unfolds | Most begin with a phishing email, a stolen remote login or an unpatched server. The intruders explore for days, collect passwords, find the backups and copy data out. Only then do they encrypt. The threat is double: pay to unlock, and pay to stop a leak. Because there is a quiet period, good monitoring can catch them before the damage.
+S What works | Patch quickly. Use a second factor on every remote login. Give people limited rights. Filter email attachments. Above all, keep backups by the **3-2-1 rule**: three copies, on two kinds of storage, with one kept offline or unchangeable, and *test restoring them*. Paying is discouraged by police, funds more crime and does not guarantee recovery.
+H 1986 | Brain, written in Lahore, spreads on floppy disks as one of the first PC viruses.
+H 2000 | The ILOVEYOU worm spreads by email to millions of computers in days.
+H 2017 | WannaCry and NotPetya cause worldwide disruption.
+H 2021 | Ransomware leads Colonial Pipeline to halt fuel deliveries in the eastern United States.
+C The 3-2-1 backup rule
+: 3 copies    the original + backup A + backup B
+: 2 kinds     for example a disk and a cloud store
+: 1 offline   unplugged, or locked against changes
+:
+: test:  once a month, restore one random file
+:        once a year, restore a whole machine
+P Rehearse a recovery | Choose a folder of unimportant files ; Copy it to a USB disk and to a cloud service ; Unplug the disk ; Rename the original folder and pretend it is gone ; Time how long it takes to restore everything, and write down what was missing
+A Hospitals keep paper procedures for system failures ; Mail services open attachments in isolated machines first ; Police and security firms sometimes publish free decryption tools through No More Ransom
+T Malware = Software written to harm or misuse a system.
+T Worm = Malware that spreads by itself across networks.
+T Ransomware = Malware that locks or steals data to demand payment.
+T Botnet = A network of infected devices controlled by an attacker.
+K Why is an always-connected backup drive not enough? | Ransomware can encrypt it along with everything else.
+K Why do attackers wait before encrypting? | They look for valuable data, higher privileges and the backups, so that the victim has fewer choices.
+Q What makes a worm different from a virus? | It spreads without help from a user | It always destroys the files that it finds | It affects only phones | It cannot be removed | It exploits network services directly.
+Q In the 3-2-1 rule, the 1 stands for | one copy offline or unchangeable | one password | one computer | one person who knows the password | It survives an attack on the live network.
+Q WannaCry could have been stopped on most machines by | installing a two-month-old patch | a longer password | using a private browsing window | private browsing | It used a flaw for which Microsoft had already issued an update.
+Q A free game that secretly records keystrokes is | a trojan | a worm | a firewall | a salt | It hides behind something desirable.
+Q Why does paying a ransom not settle the matter? | Data may not be restored and may still be leaked | Banks always reverse payments that were made under pressure | The police return the money | It fixes the vulnerability | You rely on the word of criminals, and the way in is still open.
+X A small clinic has one server and a USB backup that is always plugged in. Suggest two improvements in order. | First rotate two USB disks so that one is always unplugged. Then add an encrypted cloud copy with version history.
+X Which part of a ransomware attack gives defenders the best chance? | The quiet period after entry, when unusual logins, new administrator accounts or large copies can be noticed.
+M Malware is named for how it spreads and what it does. Ransomware is the most disruptive today, and patching, second factors, limited rights and tested offline backups blunt it.
+Y Worms need no click ; Attackers explore before they strike ; A backup is real only after a test restore
+R CISA, StopRansomware guide ; UK National Audit Office, Investigation: WannaCry cyber attack and the NHS ; The No More Ransom project
+N e letter 0.4,0 Attachment | Looks like an invoice.
+N p laptop 3.7,1.7 Office PC | One person opens the file.
+N s server 7,0 File server | Everyone's documents.
+N b data 10,1.7 Online backup | Always connected.
+N o lock 7,3.6 Offline copy | Unplugged since last night.
+G e!p=invoice.pdf? | The way in | A convincing message leads someone to open a file.
+G p!s=exploring | The quiet days | The intruders look around, collect passwords and copy data. This is the best time to catch them.
+G s!b=locked | The loud moment | Files are encrypted, along with every backup that was connected.
+G o>s=restore, s | The way back | The unplugged copy was out of reach. Clean the machines, close the way in, then restore.
+
+@ 64 | Vulnerability Management | Finding, ranking and fixing weaknesses before someone uses them. | CVE, CVSS, patching, EPSS, KEV, zero-day, SBOM | | 61,63,66
+I More than 100 new software flaws are published every day. No organisation can fix them all at once, and trying to do so in the order they arrive is a sure way to miss the important one. // Vulnerability management is the routine of knowing what you have, deciding what matters and proving that it was fixed.
+O Read a CVE entry ; Prioritise using severity, likelihood and exposure ; Describe a patching cycle
+S Names and scores | Each public flaw gets a **CVE** number, such as CVE-2021-44228, the Log4Shell bug. **CVSS** scores severity from 0 to 10. A score tells you how bad a flaw *could* be, not how likely it is to be used on you. Only a small share, around one in twenty, is ever known to be exploited.
+S Putting them in order | Combine three questions. Is anyone using it? The US agency CISA keeps a list of **known exploited** flaws, and **EPSS** estimates the probability of use in the next 30 days. Is it reachable, for example from the internet? What would be lost? A flaw scored 7 on a public login server, already being exploited, comes before a 9.8 on a machine locked in a laboratory.
+S The cycle | Keep an **inventory**, since you cannot patch what you have forgotten. Scan regularly. Rank. Test the update on a few machines. Deploy it, with a way back. Check again that it is truly gone. If no patch exists, a **zero-day**, reduce exposure: turn off the feature, block the port, watch closely. A software bill of materials lists the components inside your programs, which saved many teams days during Log4Shell.
+H 1999 | MITRE launches the CVE list with 321 entries.
+H 2003 | Microsoft begins monthly Patch Tuesday releases.
+H 2005 | The first version of CVSS is released.
+H 2021 | Log4Shell affects a logging library used in countless products.
+C Which one first?
+: flaw   CVSS   exploited now?   internet facing?   system          order
+: A      9.8    no               no                 test lab        3
+: B      7.5    yes              yes                login gateway   1
+: C      8.1    no               yes                shop website    2
+: D      5.0    no               no                 meeting screen  4
+P Patch your own estate | List every device at home that connects to a network, including the router and TV ; Find the software version of each ; Look for a pending update and note its date ; Turn on automatic updates where possible ; Mark any device whose maker no longer supplies updates and plan to replace or isolate it
+A Hospitals schedule updates around patient care ; Car makers send security fixes over the air ; App developers use tools that warn about vulnerable libraries
+T CVE = A public identifier for a specific vulnerability.
+T CVSS = A 0 to 10 scale that describes how severe a vulnerability is.
+T Zero-day = A flaw being used, or made public, before a fix is available.
+T Patch = An update that corrects a flaw.
+K Why does the inventory come first? | Unknown systems are never patched, and attackers often find them before you do.
+K What can you do when no patch exists? | Reduce exposure by disabling features, restricting access and increasing monitoring until a fix arrives.
+Q What does a CVSS score describe? | Severity | Exact probability of attack | The price of a fix | The age of a system | Likelihood needs other sources such as EPSS or exploited lists.
+Q Which should be fixed first? | An exploited flaw on a public server | A 9.8 on an isolated lab machine | The newest CVE | The one with the longest name | Active use and exposure outweigh the raw score.
+Q A zero-day is a flaw | with no fix available when it is used or revealed | with a score of zero | that lasts one day | that was fixed on the very day it was reported | Defenders have had zero days to patch.
+Q Why test a patch on a few machines first? | Updates can break things | It is required by CVE | It makes the patch stronger | To delay it | A small trial avoids a large outage.
+Q A software bill of materials is | a list of components inside a program | an invoice for software | the price list for a program's licences | a type of malware | It lets you search for an affected library quickly.
+X A flaw scores 9.0, has an EPSS of 0.2%, and sits behind two firewalls. Another scores 6.8, is on the known-exploited list and faces the internet. Which comes first? | The second. It is being used by attackers and they can reach it.
+X Your router's maker stopped updates two years ago. What do you do? | Replace it. Until then, turn off remote administration and unneeded features.
+M Thousands of flaws appear, and only some matter to you. A good inventory, ranking by real exploitation and exposure, and verified patching keep the list under control.
+Y Severity is not the same as urgency ; You cannot patch what you do not know ; Check that the fix actually worked
+R CISA, Known Exploited Vulnerabilities Catalog ; FIRST, EPSS and CVSS documentation ; NIST SP 800-40, Guide to Enterprise Patch Management
+N n scroll 0.4,0 New flaws | Over a hundred every day.
+N i list 3.6,1.7 Inventory | What you own and which version.
+N r scale 6.8,0 Ranking | Exploited? Reachable? Costly?
+N t laptop 6.8,3.4 Trial group | Ten machines go first.
+N a server 10,1.7 All systems | Patched and checked.
+G n>i=CVE | Does it affect us? | Without a list of what you run, this question has no answer.
+G i>r=4 matches | What comes first? | A flaw in active use on a public server beats a higher score in a sealed lab.
+G r>t=patch B | Try it small | Ten machines take the update. Nothing breaks.
+G t>a=deploy, a>i=verified | Everywhere, then check | Scan again. An update that failed silently is still a hole.
+
+@ 65 | Ethical Hacking | Authorised testing, the law and responsible disclosure. | ethical hacking, bug bounty, disclosure, scope, IT Act, permission | | 66,64,46
+I Two people try the same door handle at midnight. One is a burglar. The other is a guard hired to check the locks. Their hands do the same thing. **Permission** is the whole difference. // Ethical hackers use an attacker's eye to help defenders. This chapter is about the rules, the mindset and how to begin without harming anyone or breaking the law.
+O Define authorisation and scope ; Report a flaw responsibly ; Choose legal places to practise
+S Permission in writing | In India, section 43 of the Information Technology Act covers access without the owner's permission, and section 66 makes it a crime when done dishonestly or fraudulently. Other countries have similar laws. Good intentions are not a licence. Written authorisation should name the systems, the dates, the methods allowed and a contact for emergencies. Anything outside that list is out of **scope**.
+S The mindset | Testers ask what a designer assumed. What if the number is negative? What if step three comes before step two? What if I ask for someone else's file? They keep notes, stop when they have shown a problem, avoid touching personal data and clean up afterwards. Proving that a door opens does not require taking anything from the room.
+S Telling people | In **coordinated disclosure** you report privately, give the owner reasonable time, often 90 days, and publish later so others can learn. Many companies post a policy or run a **bug bounty** that pays for valid reports. CERT-In accepts reports in India. If there is no policy, do not test. You may still report something you came across by accident, politely and without demanding money, since demands can look like extortion.
+H 1983 | A group of teenagers called the 414s is caught entering US systems, prompting new laws.
+H 1995 | Netscape launches an early bug bounty programme.
+H 2000 | India passes the Information Technology Act.
+H 2012 | HackerOne is founded to connect researchers with companies.
+C A useful report
+: Title:     Any logged-in user can view other users' invoices
+: Where:     https://shop.example/invoice?id=...
+: Steps:     1. Log in as test user A
+:            2. Open own invoice, note the id
+:            3. Change the id to one owned by test user B
+: Result:    B's invoice is shown
+: Impact:    Names and addresses of all customers could be read
+: Fix idea:  Check ownership on the server for each request
+: I used only my own two test accounts and kept no data.
+P Practise legally | Choose a training site made for this, such as OverTheWire, PortSwigger Web Security Academy or an OWASP Juice Shop on your own computer ; Read its rules first ; Solve one beginner exercise ; Write a report using the format above, as if for the owner ; Ask someone to follow your steps and see whether they reach the same result
+A Banks hire testers every year ; Governments run invited programmes to test public services ; Many security careers start from training labs and small bounties
+T Authorisation = Explicit permission from the owner to test specified systems.
+T Scope = The systems, methods and dates covered by that permission.
+T Coordinated disclosure = Reporting privately and allowing time for a fix before publishing.
+T Bug bounty = A programme that pays for valid vulnerability reports.
+K Is it legal to scan a stranger's website to help them? | Without permission it may be an offence. Look for a published policy, or do not test.
+K Why stop at the first proof? | The goal is to show the weakness. Going further risks harm and exposes personal data.
+Q What separates ethical hacking from crime? | Permission from the owner | Using only tools that are free to download | The time of day | The level of skill | The same action is lawful or not depending on authorisation.
+Q A tester finds an interesting server not listed in the contract. They should | leave it alone and ask | test it quickly | publish it | assume it is included | Anything not listed is out of scope.
+Q In coordinated disclosure, what happens first? | A private report to the owner | A post on social media | A sale to a broker | A public warning to all of the users | The owner gets time to fix it.
+Q Which belongs in a good report? | Clear steps to reproduce the problem | Copies of customer data | Copies of the customer data you could reach | A guess about who is to blame | The owner must be able to confirm the flaw.
+Q Where may a beginner practise freely? | A deliberately vulnerable training lab | A school's live marks server | A small business that has no security policy | Any government site | Such labs exist for this purpose.
+X A company's policy covers www.shop.example only. You notice a problem at admin.shop.example. What do you do? | Do not test it. Mention that you noticed the address and ask whether it can be added to the scope.
+X Rewrite: Pay me 50,000 or I will publish your bug. | I found a possible security issue and would like to report it. Could you tell me the right contact or your disclosure policy?
+M Ethical hacking is attack thinking in the service of the owner, inside written limits. Permission, restraint and clear private reporting make it lawful and useful.
+Y No permission, no testing ; Stay within the scope and touch as little as possible ; Report privately and clearly
+R Information Technology Act, 2000, sections 43 and 66 ; ISO/IEC 29147, Vulnerability disclosure ; OWASP Web Security Testing Guide
+N o person 0.4,0 Owner | Decides what may be tested.
+N c signed 5,0 Written scope | Systems, dates, methods, contact.
+N t woman 9.6,0 Tester | Thinks like an attacker, works for the owner.
+N s server 5,2.4 Test system | Listed in the scope.
+N x server 9.6,3.4 Other system | Not listed.
+N r doc 0.4,3.4 Report | Private, clear and repeatable.
+G o>c=signs, c>t=permission | First, paper | Nothing begins until the owner has agreed in writing.
+G t>s=what if? | Test the assumptions | She uses her own test accounts and stops once the flaw is shown.
+G t!x=out of scope | The line | It may be vulnerable too. Without permission, touching it could be a crime.
+G t>r=steps, r>o=report | Hand it over | The owner can repeat the problem, fix it and then thank her publicly.
+
+@ 66 | Penetration Testing | The stages of a professional assessment, from planning to retest. | pentest, reconnaissance, red team, rules of engagement, methodology, retest | | 65,64,62
+I A vulnerability scan tells you which windows are unlocked. A **penetration test** has someone climb through one, with permission, to see whether the safe can be reached. It turns a list of weaknesses into a story about consequences. // The product is not the break-in. It is the report, and the fixes that follow.
+O List the stages of a test ; Compare black, grey and white box testing ; Judge the quality of a report
+S The stages | *Planning* sets goals, scope and rules of engagement. *Reconnaissance* gathers public information, such as addresses and job adverts that name the software in use. *Discovery* maps services and likely flaws. *Exploitation* confirms a few, carefully. *Post-exploitation* asks what an intruder could reach from there. *Reporting* explains and ranks. *Retesting* checks the fixes.
+S How much to tell the tester | In **black box** testing the tester starts knowing nothing, which is realistic and slow. **White box** gives design documents and code, which finds more flaws for the same money. **Grey box** sits between, often with an ordinary user account. A **red team** exercise is different again: a long, quiet attempt at one goal, which mainly tests whether defenders notice.
+S Limits and value | A test is a photograph on one day. It covers what was in scope in the time allowed, and a clean report does not mean safety. The best reports begin with a page for managers, link each finding to a business effect, give steps to repeat it and suggest a practical fix. Patterns matter more than single bugs: ten missing permission checks mean the design needs a central check.
+H 1967 | US computer security specialists, including Willis Ware, discuss penetration of shared systems.
+H 1971 | James Anderson works on tiger team methods for the US Air Force, reported in 1972.
+H 2003 | The first OWASP Top 10 is published.
+H 2009 | The Penetration Testing Execution Standard project begins.
+C Rules of engagement, one page
+: Goal:       can an outsider reach customer records?
+: In scope:   www.shop.example, api.shop.example
+: Excluded:   payment provider, staff phones, denial of service
+: Dates:      6 to 17 July, 10:00 to 18:00 IST
+: Accounts:   two test customers supplied
+: Data:       no real records copied, screenshots redacted
+: Emergency:  duty manager's phone number, code word FALCON
+P Assess a building, not a computer | With the owner's permission, choose a small building such as your home ; Plan: write a goal, limits and a time ; Observe from outside and list what a visitor could learn ; Walk through and note weak points without forcing anything ; Write a one-page report with the three most important fixes, then check a week later
+A Card payment rules require regular testing ; New banking apps are tested before launch ; Buyers of a company may ask for its latest test report
+T Penetration test = An authorised attempt to exploit weaknesses in order to show their real effect.
+T Reconnaissance = Collecting information about a target before testing.
+T Rules of engagement = The agreed limits, methods and contacts for a test.
+T Red team = A group that imitates a determined attacker to test detection and response.
+K Why might white box testing give better value? | Testers spend time finding flaws and not rediscovering facts that the owner already knows.
+K What does a clean report prove? | Only that these testers found nothing serious in that scope and time.
+Q What is the main product of a penetration test? | A report that leads to fixes | A list of stolen passwords | A new firewall | A certificate of perfect security | The value lies in what gets repaired.
+Q Which stage comes first? | Planning and scope | Exploitation | Reporting | Reconnaissance | Without agreed limits nothing else is lawful.
+Q A red team exercise mainly tests | detection and response | typing speed | code style | licence compliance | It asks whether defenders notice a quiet intruder.
+Q Black box testing means the tester | starts with no inside knowledge | receives the source code in advance | has the source code | uses black hardware | It copies an outsider's position.
+Q Ten similar findings in a report suggest | a design problem worth fixing centrally | ten careless testers | the scope was too small | that the testers repeated themselves | Repairing the pattern prevents the eleventh.
+X Put in order: retest, reconnaissance, report, exploitation, planning. | Planning, reconnaissance, exploitation, report, retest.
+X A finding says: XSS on search page, high. What is missing for the owner? | Steps to repeat it, what an attacker could gain, which users are affected and how to fix it.
+M A penetration test follows agreed stages to show what weaknesses mean in practice. Its worth depends on clear scope, honest limits, a readable report and a retest.
+Y Plan and permission come first ; A test is a snapshot and not a guarantee ; Fix patterns, then retest
+R NIST SP 800-115, Technical Guide to Information Security Testing ; Penetration Testing Execution Standard ; OWASP Web Security Testing Guide
+N p doc 0.4,0 Plan | Goal, scope, dates.
+N r eye 3.4,1.7 Reconnaissance | What is already public?
+N x server 6.6,0 Test system | Agreed target.
+N g data 10,1.7 The goal | Can customer records be reached?
+N f signed 5,3.7 Report | Story, evidence, fixes.
+G p>r=scope | Agree, then look | Public pages, addresses and job adverts already say a lot.
+G r!x=test account | Confirm a weakness | A missing permission check lets the tester see another test user's page.
+G x!g=how far? | Follow it to the goal | The same flaw would open every customer record. That is the finding that matters.
+G g>f=evidence, f>x=fix, p>x=retest | Report and retest | The owner repairs it and the tester checks that the door is really shut.
+
+@ 67 | Public Key Infrastructure | Running trust as a service: roots, issuing, renewal and revocation. | PKI, CA hierarchy, HSM, key ceremony, revocation, certificate lifecycle | | 36,37,29
+I Chapters 36 and 37 looked at certificates from the visitor's side. Now stand behind the counter. Someone has to create the first key, guard it for twenty years, decide who gets a certificate and react within hours when something goes wrong. // The people, rules, hardware and software that do this are called a **public key infrastructure**, or PKI.
+O Draw a two-level certificate hierarchy ; Explain a key ceremony ; Plan a certificate's life cycle
+S The hierarchy | A **root** authority signs only a few **issuing** authorities, then goes back into a safe. The issuing authorities do the daily work. A *registration* function checks who is asking. If an issuing key is compromised, the root revokes that one and signs another, and no device in the field needs a new root.
+S Hardware and ceremony | Root keys live in a **hardware security module**, a device that signs on request and never lets the key out. The key is created in a **key ceremony**: a written script, witnesses, cameras and several people who each hold part of the power to unlock it. It looks theatrical. Its purpose is evidence, so that years later nobody can claim that a copy was quietly made.
+S The life of a certificate | Request, check, issue, install, monitor, renew, revoke. The stage that hurts most organisations is *renew*. Forgotten certificates have taken down phone networks, conference services and government sites. An inventory and automatic renewal fix that. For **revocation**, an authority publishes signed lists or answers status queries, but very short lifetimes are often more dependable. Private PKIs also give identities to laptops, printers and services inside a company.
+H 1988 | X.509 defines the certificate format still used.
+H 2000 | India's Controller of Certifying Authorities is set up under the IT Act.
+H 2018 | An expired certificate in Ericsson software cuts mobile service for millions in the UK and elsewhere.
+H 2020 | Microsoft Teams goes down for hours after a certificate expires.
+C A small company's PKI
+: Example Root CA        offline, in a safe       20 years
+:   |- Issuing CA 1      online, in an HSM         5 years
+:   |    |- web servers                           90 days, renewed at 60
+:   |    |- staff laptops                          1 year, renewed on login
+:   |- Issuing CA 2      services and devices      5 years
+:        |- printers, cameras, internal APIs      30 days, automatic
+P Hold a paper key ceremony | Write a six-digit secret and split it so that no single person knows it: give each of three people two digits ; Write a script with numbered steps and roles, including a witness ; Seal each part in a signed envelope ; Follow the script to rebuild the secret once, with the witness ticking each step ; Discuss what happens if one person moves away, and how schemes that need any two of three would help
+A India's eSign and digital signature certificates rest on a national PKI ; E-passports use one so that border posts can check foreign chips ; Card payment networks certify the chips in bank cards
+T Public key infrastructure = The people, policies, hardware and software that manage keys and certificates.
+T Hardware security module = A tamper-resistant device that uses keys without revealing them.
+T Key ceremony = A scripted and witnessed procedure for creating or using a critical key.
+T Certificate lifecycle = The stages from request through renewal or revocation.
+K Why keep the root offline? | It is used rarely, and a compromise would force every device that trusts it to change.
+K Why do short lifetimes reduce the need for revocation? | A bad certificate soon expires on its own, even if nobody checks the status lists.
+Q What does an HSM guarantee? | The key can be used but not copied out | Certificates never expire | The website is honest | Every certificate it signs belongs to an honest site | Signing happens inside the device.
+Q Which stage most often causes outages? | Renewal | Creation of the root | Choosing the algorithm | Naming the authority | Certificates expire silently if nobody tracks them.
+Q Why have witnesses at a key ceremony? | To provide evidence that no copy was made | To make sure that the key is long enough | To choose the key | To reduce cost | Trust in the root depends on being able to show how it was handled.
+Q If an issuing authority is compromised, you | revoke it and create another under the root | replace the root everywhere | delete the internet | wait for its certificates to expire naturally | The hierarchy exists for this purpose.
+Q A private PKI is useful for | identifying a company's own devices and services | public shopping sites | replacing DNS | proving a public shop's identity to all browsers | Public browsers do not trust it unless its root is installed.
+X A company has 400 certificates and renews them by hand each year at 20 minutes each. How many hours is that, and what happens if lifetimes fall to 47 days? | 400 × 20 = 8,000 minutes, or about 133 hours. With 47-day certificates renewed at least eight times a year it would pass 1,000 hours, so automation is needed.
+X A manager wants the root key on a laptop for convenience. Give two reasons against it. | Malware or theft could copy it, and every certificate below it would be untrustworthy. There would also be no evidence of who had used it.
+M PKI is the discipline of running certificates over decades. An offline root, protected hardware, witnessed procedures and automatic renewal keep trust in place when people and systems change.
+Y Keep the root offline ; Evidence matters as much as secrecy ; Automate renewal before lifetimes shrink
+R NIST SP 800-57, Recommendation for Key Management ; RFC 3647, Certificate Policy and Practices Framework ; IANA, DNSSEC root key signing ceremonies (public recordings)
+N r shield 5,0 Root authority | Offline in a safe. Used about once a year.
+N a signed 1.6,1.8 Issuing CA 1 | Web servers and laptops.
+N b signed 8.4,1.8 Issuing CA 2 | Printers, cameras and services.
+N w server 1.6,3.8 Web server | Certificate renewed automatically.
+N p gear 8.4,3.8 Devices | Thirty-day certificates.
+N h chip 5,2.9 HSM | Signs without releasing the key.
+G r*a=signs, r*b=signs | From the safe | In a witnessed ceremony the root signs two issuing authorities. Then it goes back to the safe.
+G h*a=sign inside, a>w=90 days | Daily work | The issuing key stays inside its hardware module and signs requests.
+G w>a=renew, a>w=new one | Before it runs out | Software renews at day 60. Nobody has to remember.
+G b!p=compromised, r*b=replaced | Contain the damage | If one issuing authority is lost, the root replaces that branch. The other carries on.
+
+@ 68 | Power Grid Security | Protecting the systems that keep the lights on. | SCADA, ICS, OT, Stuxnet, Ukraine, air gap, Purdue model, grid | | 62,63,70
+I On 23 December 2015 operators in western Ukraine watched their own mouse pointers move across the screen and open circuit breakers, one after another. About 230,000 people lost power in winter. It was the first publicly confirmed blackout caused by a cyberattack. // Power, water and rail run on control systems built for reliability over decades, long before anyone imagined strangers on the network.
+O Explain how control networks differ from office networks ; Describe lessons from known attacks ; Sketch layered protection for a grid
+S A different kind of network | In a grid, sensors report voltage and current, controllers act on them, and operators supervise through **SCADA** software. In an office, confidentiality often comes first. Here **safety and availability** come first. Equipment lasts 20 to 30 years, cannot be restarted at will, and many of its protocols carry commands with no check on who sent them.
+S What happened | **Stuxnet**, found in 2010, altered the speed of centrifuges at an Iranian site while showing operators normal readings. In Ukraine the intruders began with phishing emails months earlier, stole remote access logins, then opened breakers, wiped computers and flooded the phone line. Crews restored power within hours by driving to substations and *working the switches by hand*.
+S Protection | Separate the office from the control network with a guarded zone between them. Where commands need only go one way, use a **data diode**, hardware that physically cannot send traffic back. Require a second factor for remote access and remove it when it is not needed. Watch for unusual commands. Keep the ability to operate manually, and practise it. India's NCIIPC guides the protection of critical systems, with sector teams for power.
+H 2003 | A software fault helps a blackout spread to about 50 million people in the US and Canada.
+H 2010 | Stuxnet is discovered.
+H 2015 | A cyberattack cuts power in Ukraine, followed by a second one near Kyiv in 2016.
+H 2014 | India's National Critical Information Infrastructure Protection Centre is notified.
+C Zones from office to machine
+: level 4   office: email, billing
+: ------    guarded zone: data copies, update server, jump host
+: level 3   site operations: planning, history
+: level 2   supervision: operator screens, SCADA
+: level 1   control: controllers that open and close breakers
+: level 0   process: transformers, lines, turbines
+: rule: no level talks to one that is not its neighbour
+P Run a tabletop exercise | Gather three or four people and give roles: operator, engineer, manager, press officer ; Read out: a breaker opens and nobody touched it ; Each says what they would do in the next five minutes ; Add a twist every few minutes, such as phones failing or a news call ; List what you lacked: a number, a key, a paper diagram
+A Water plants and railways use the same zones ; Hospitals protect building controls and medical devices similarly ; Homes with solar inverters are becoming small parts of the grid that need updates too
+T SCADA = Software for supervising and controlling equipment spread over a wide area.
+T Operational technology = Hardware and software that monitors or controls physical processes.
+T Data diode = A device that lets data travel in one direction only.
+T Air gap = Physical separation between a system and other networks.
+K Why can a power utility not simply patch everything on the day of release? | Restarting a controller can interrupt supply or safety, so updates are tested and planned for maintenance windows.
+K Is an air gap enough? | No. USB sticks, laptops of contractors and forgotten modems have crossed such gaps, as Stuxnet showed.
+Q What usually comes first in a grid control system? | Safety and availability | Secrecy of the readings | Low cost of software | Fast email | A wrong or missing command can injure people.
+Q How did the 2015 attack in Ukraine begin? | Phishing emails months before | A lightning strike | A stolen generator | A fire at one of the substations | The attackers used the time to steal logins and learn the system.
+Q What does a data diode do? | Allows traffic in one direction only | Encrypts voltage | Turns alternating current into direct current | Speeds up the network | It is enforced by hardware.
+Q What restored power in Ukraine within hours? | Manual operation at substations | Reinstalling the control software | A new antivirus | A quantum computer | Staff could still work the switches by hand.
+Q What did Stuxnet show operators during its attack? | Normal readings | Error messages | A ransom note | Nothing at all | Recorded values hid the true state of the machines.
+X An engineer wants to check turbine data from home. Suggest a safe design. | Copy the data outward through a data diode to a server in the guarded zone and let the engineer read that copy, with a second factor. No path leads back to the turbine.
+X Give two reasons to keep paper diagrams and hand-operated switches. | Screens may be wiped or may lie, and crews can restore supply without the network.
+M Industrial systems put safety and continuity first and often trust every command. Zones, one-way links, guarded remote access and practised manual control make attacks harder and recovery faster.
+Y Office and control networks need a guarded gap ; Attackers often prepare for months ; The ability to work by hand is a security control
+R Countdown to Zero Day by Kim Zetter ; E-ISAC and SANS, Analysis of the Cyber Attack on the Ukrainian Power Grid, 2016 ; NIST SP 800-82, Guide to Operational Technology Security
+N o laptop 0.4,0 Office | Email, billing, visitors.
+N z wall 3.4,1.7 Guarded zone | The only meeting point.
+N c gear 6.4,0 Control room | Operator screens.
+N g pylon 9.8,1.7 Substation | Breakers that open and close.
+N h crowd 9.8,3.8 Homes | Need power in winter.
+N e person 5.4,3.8 Crew | Can work the switches by hand.
+G c>g=close breaker, g>h=power | Normal days | Operators send commands and power flows. Many of the old protocols never ask who is speaking.
+G o!z=stolen login, z!c=remote access | The long way in | An email opened months ago in the office leads step by step to the control room.
+G c!g=open breaker, g!h=dark | Lights out | The intruder uses the operators' own screens.
+G e>g=by hand, g>h=power | The way back | Crews drive out and close the breakers. Proper zones would have stopped the second step.
+
+@ 69 | Cloud Security | Shared responsibility, identity and the settings that leak data. | cloud, shared responsibility, IAM, S3 bucket, misconfiguration, KMS, encryption at rest | | 46,61,42
+I The cloud is someone else's computer, run by experts who are better at guarding buildings and replacing disks than you are. Yet cloud leaks are in the news every month. The provider's walls usually held. The customer had left a door open. // Knowing which doors are yours is most of cloud security.
+O Explain shared responsibility ; Protect cloud identities ; Recognise common misconfigurations
+S Who looks after what | The provider secures the buildings, hardware and base software. You secure your data, your accounts, your settings and your own code. The line moves with the service. If you rent a bare virtual machine, you patch its operating system. If you use a finished service such as webmail, you still control who has access and what is shared.
+S Identity is the new wall | There is no office door around a cloud account, so **identity** does the work of a wall. Protect the root account with a hardware key and do not use it daily. Give people and programs roles with narrow permissions and short-lived credentials. Never put access keys in code. Bots scan public code sites and use leaked keys within minutes, often to run up large bills by mining coins.
+S Settings that leak | Common errors are storage open to the public, databases reachable from the internet, permissions of `*` and logging switched off. Providers encrypt data **at rest** by default, but that does not help if anyone can ask the service to read it for them. Use **infrastructure as code** so that settings are reviewed like software, and scan for drift. Keep logs in a separate account that intruders cannot erase.
+H 2006 | Amazon Web Services launches S3 storage and EC2 servers.
+H 2017 | Several large data sets are found in cloud storage left open to the public.
+H 2019 | Capital One loses data on over 100 million people after a misconfigured firewall exposes a powerful role.
+H 2021 | Researchers find a flaw in Azure Cosmos DB that could have exposed thousands of customers, showing that providers can fail too.
+C Two policies for one program (simplified)
+: risky:   { "allow": "*",
+:            "on":    "*" }
+:
+: better:  { "allow": ["storage:read"],
+:            "on":    "reports-bucket/2027/*",
+:            "if":    { "network": "office", "secondFactor": true } }
+P Check your own cloud | Open your personal cloud drive and find the list of shared files ; Remove links set to *anyone with the link* that are no longer needed ; Review which apps and devices have access ; Turn on a second factor or passkey ; Search your own public code, if you have any, for words such as key, secret and password
+A Start-ups rely on providers for physical security they could not afford ; Governments define which data may leave the country ; Families use the same sharing controls for photos
+T Shared responsibility = The division of security duties between a cloud provider and its customer.
+T Identity and access management = The system that decides which people and programs may do what.
+T Misconfiguration = An unsafe setting that exposes a system without any software bug.
+T Encryption at rest = Encryption of stored data, as opposed to data moving over a network.
+K Why does encryption at rest not stop a public storage leak? | The service decrypts the data for anyone who is allowed to read it, and the setting allows everyone.
+K Why should logs be kept in a separate account? | An intruder who controls the main account could otherwise delete the evidence.
+Q In the shared model, who sets the permissions on your files? | You, the customer | The provider | The browser | The government | The provider supplies the controls and you use them.
+Q What is the most common cause of cloud leaks? | Misconfiguration and stolen credentials | Broken encryption | Burglary at data centres | Weak encryption used by the providers | Settings and accounts are the usual way in.
+Q What should you do with the root account? | Protect it strongly and rarely use it | Share it with the team | Share it with everyone who may need it | Put its key in the code | It can do anything, so its loss is the worst case.
+Q An access key was pushed to a public code site and deleted a minute later. You should | revoke the key at once | do nothing, since it is deleted | rename the file | wait for the bill | Bots copy such keys within minutes and history keeps them.
+Q Which permission follows least privilege? | Read access to one folder | Full access to everything | Write access for all users | No logging | It covers only what the program needs.
+X A company rents a virtual machine. An old operating system flaw is exploited. Whose job was the patch? | The customer's, because the operating system on a rented machine belongs to their side.
+X Rewrite this policy in words more safely: the website may do anything to all storage. | The website may read files in the public-images folder and nothing else.
+M Providers guard the foundations while customers guard identities, data and settings. Strong accounts, narrow roles, reviewed configuration and protected logs prevent most cloud incidents.
+Y Know which side of the line each duty falls on ; Identity replaces the office wall ; Most leaks are settings and not break-ins
+R NIST SP 800-145, The NIST Definition of Cloud Computing ; Cloud Security Alliance, Top Threats reports ; Provider documentation on shared responsibility
+N u person 0.4,0 Developer | Has a role with narrow permissions.
+N i shield 4,1.5 Identity check | The wall of the cloud.
+N s data 7.6,0 Storage | Encrypted at rest by the provider.
+N p plant 10,2.4 Provider | Guards buildings and machines.
+N x spy 0.4,3.5 Bot | Scans the internet for open doors.
+N c doc 4.4,3.8 Public code | Someone pasted a key here.
+G p>s=hardware, p | The provider's half | Buildings, disks and base software are looked after.
+G u>i=role + key, i>s=read reports | Your half | Each request is checked against a narrow role.
+G x!s=public? | A setting left open | If storage is marked public, the service hands files to anyone. Encryption at rest does not help.
+G c!x=access key, x!i=valid key | A key in the code | The bot finds the pasted key within minutes, and the check accepts it. Revoke it at once.
+
+@ 70 | Incident Response | Detecting, containing and recovering, and learning without blame. | incident response, containment, forensics, playbook, SIEM, post-mortem, CERT-In | | 61,63,68
+I At 02:14 an alert says that an administrator account has logged in from a country where nobody works. What you do in the next hour depends mostly on what you did last month: who is on call, where the phone numbers are, whether the backups were tested. // Incidents happen to careful organisations too. The good ones are not those that never fall. They get up quickly.
+O List the phases of response ; Choose containment steps without destroying evidence ; Hold a blameless review
+S The phases | *Prepare*: roles, contacts, tools, practice. *Detect and analyse*: is it real, how wide, how bad? *Contain*: stop the spread. *Eradicate*: remove the intruder and close the way in. *Recover*: restore and watch closely. *Learn*: write down what happened and what will change. The phases overlap, and new facts often send you back a step.
+S Decisions under pressure | Disconnect an infected laptop from the network, but do not switch it off if you can avoid it, since memory holds evidence. Move fast on accounts: end sessions, reset credentials, revoke keys. Do not announce over a system that the intruder may be reading. Keep a **timeline** from the first minute, with who did what and when. One person leads, and another handles communication.
+S Duties and learning | Laws may set deadlines. CERT-In requires many kinds of incident to be reported within six hours of being noticed. The GDPR allows 72 hours for personal data breaches. Tell affected people plainly what happened, what was exposed and what they should do. Afterwards hold a **blameless review**: ask how the system allowed the mistake, not who to punish. People who fear blame hide the next incident.
+H 1988 | The CERT Coordination Center is founded after the Morris worm.
+H 2004 | NIST publishes its first computer security incident handling guide.
+H 2017 | Maersk rebuilds thousands of servers in about ten days after NotPetya, helped by one surviving copy in Ghana.
+H 2022 | CERT-In issues directions that require reporting within six hours.
+C The first page of a plan
+: Lead tonight:      name, phone          Deputy: name, phone
+: Decide severity:   1 critical  2 serious  3 minor
+: First 15 minutes:  confirm, start timeline, call lead
+: First hour:        isolate machines, disable accounts, save logs
+: Do not:            wipe, reboot, negotiate or post online
+: Tell:              management, legal, CERT-In (within 6 hours if required)
+: Backup chat:       a group outside the company network
+P Write a one-page plan | Choose your home, club or company ; Write three names with phone numbers, and print them ; List your five most important systems and where the backups are ; Describe what you would do if the main email account were taken over ; Practise it aloud with one other person and fix what did not work
+A Banks run full rehearsals with regulators ; Hospitals switch to paper charts during outages ; Families can plan for a stolen phone in the same way
+T Containment = Limiting the spread and effect of an incident.
+T Playbook = Prepared steps for a particular kind of incident.
+T Forensics = Collecting and examining evidence without altering it.
+T Blameless review = A study of an incident that looks for causes in the system rather than guilty people.
+K Why isolate a machine and not switch it off? | Switching off erases memory, which may contain keys, running programs and connections needed to understand the attack.
+K Why use a separate chat during an incident? | The intruder may be reading your normal email and messages.
+Q What comes straight after confirming an incident? | Containment | A press party | Recovery | Deleting the logs | Stop the spread before repairing.
+Q What does CERT-In's 2022 direction require for many incidents? | A report within six hours | A report within a year | No report | Payment of a fee | The clock starts when the incident is noticed.
+Q Which question fits a blameless review? | What made this mistake easy to make? | Who should be dismissed? | Who was on duty when it happened? | Why are users careless? | It looks for changes to the system.
+Q Why keep a timeline from the start? | Memory fails under stress and facts are needed later | It proves to the intruder that you are watching them | It is good exercise | It encrypts evidence | Investigators, lawyers and the review all rely on it.
+Q Restoring backups before closing the way in leads to | a second break-in | a faster finish | better evidence | lower cost | The intruder simply returns.
+X An intruder has read access to a shared mailbox. Order these: reset the password, end active sessions, check forwarding rules, tell the team. | End sessions and reset the password together, then check forwarding rules, since these survive a reset, then tell the team by another channel.
+X Write two sentences to tell customers that their email addresses, but not passwords, were exposed. | On 3 July someone copied a list of our customers' email addresses, and passwords and payment details were not included. Expect more fake emails that use our name, and do not click links that ask you to log in.
+M Good response is prepared in advance and practised. Confirm, contain, remove, recover and learn, while keeping evidence, meeting legal duties and speaking plainly.
+Y Prepare before you need it ; Isolate, keep evidence, then repair ; Blame hides the next problem
+R NIST SP 800-61, Computer Security Incident Handling Guide ; CERT-In Directions of 28 April 2022 ; Site Reliability Engineering by Google, chapter on postmortem culture
+N a eye 0.4,0 Monitoring | Raises the alert at 02:14.
+N l person 4,1.5 Incident lead | Decides. Keeps the timeline.
+N m laptop 7.6,0 Infected PC | Isolate it, but leave it running.
+N b data 10,2 Clean backup | Tested last month.
+N t scroll 4,3.9 Timeline | Who did what, and when.
+N r crowd 7.6,3.9 Review | Everyone learns, nobody is blamed.
+G a>l=02:14 alert, l>t=first entry | Confirm | Is it real, how wide and how bad? Start writing things down.
+G l!m=disconnect, m | Contain | Off the network but still powered. End sessions and disable the account.
+G b>m=restore, m | Remove and recover | Close the way in first. Then restore and watch closely for a return.
+G t>r=what happened, r>l=three changes | Learn | The timeline becomes a review. Three changes make the next night quieter.

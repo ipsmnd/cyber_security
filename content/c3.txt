@@ -1,0 +1,460 @@
+# 3 | Modern Cryptography | Intermediate
+D Block ciphers, public keys, hashes and signatures: the published algorithms that protect real systems.
+OB Explain how AES, RSA and elliptic curves work in outline ; Choose the right tool for secrecy, integrity or identity ; Recognise outdated algorithms
+PR XOR and binary, from chapters 14 and 15 ; Modular arithmetic, from chapter 16
+OUT Trace a message through one AES round ; Generate a small RSA key pair by hand ; Say when to use a hash, a MAC or a signature
+
+@ 21 | Introduction to Modern Cryptography | The security goals, definitions and habits that separate modern design from clever puzzles. | primitives, security level, provable security, threat model, AEAD | | 2,10,22
+I A classical designer asked, *can I break this?* and if the answer was no, called it safe. A modern designer writes down exactly what an attacker may do, exactly what counts as winning, and then gives evidence that winning is too expensive. // That change of attitude matters more than any single algorithm. This chapter gives you the map for the rest of the course.
+O List the main primitives and what each promises ; Read a security level in bits ; Explain why you should not invent your own cipher
+S The toolbox | A **primitive** is a basic building block. *Symmetric ciphers* keep data secret with one shared key. *Hash functions* make fingerprints. *Message authentication codes* prove that data was not altered by anyone without the key. *Public-key encryption* and *key exchange* serve people who share nothing yet. *Digital signatures* prove origin to everyone. A **protocol** such as TLS combines them.
+S Security levels | A scheme has **128-bit security** if the best known attack needs about 2¹²⁸ steps. The number is about effort, not key length. AES-128 gives 128 bits from a 128-bit key. RSA needs about 3,072 bits for the same level, because factoring methods are much better than guessing. Elliptic curves need about 256.
+S Rules learned the hard way | Encrypting without checking integrity invites tampering, so the modern default is **authenticated encryption**, such as AES-GCM or ChaCha20-Poly1305. Use tested libraries, because a small mistake can undo a perfect algorithm. Plan to replace algorithms later, an ability called **crypto-agility**. And state your **threat model** first: who is the attacker, and what can they reach?
+H 1982 | Goldwasser and Micali define semantic security, putting secrecy on a formal footing.
+H 2000 | Bellare and Namprempre show why encrypting first and then authenticating is the safe order.
+H 2018 | TLS 1.3 allows only authenticated encryption.
+C Which tool for which job?
+: need                                  tool
+: keep a file secret                    AES-GCM, ChaCha20-Poly1305
+: detect accidental change              SHA-256
+: detect deliberate change, shared key  HMAC-SHA-256
+: prove authorship to anyone            Ed25519, ECDSA, RSA-PSS
+: agree a key with a stranger           X25519, ML-KEM
+: store passwords                       Argon2id, scrypt, bcrypt
+P Write a threat model | Choose something real, such as a diary app ; List what you want to protect ; List three attackers: a sibling with your phone, a thief, the app company ; For each, note what they can reach ; Pick one primitive from the table for each and note who it does not stop
+A Phone storage encryption uses AES with keys held in a secure chip ; Software updates are checked with digital signatures ; Payment cards use authentication codes for every tap
+T Primitive = A basic cryptographic building block, such as a cipher or hash.
+T Security level = The work, in bits, needed by the best known attack.
+T Authenticated encryption = Encryption that also detects any alteration of the data.
+T Threat model = A statement of what is protected, from whom, and with what abilities.
+K Why does RSA need longer keys than AES for equal security? | Factoring algorithms are far faster than trying every key, so the numbers must grow to compensate.
+K Why is a home-made cipher risky even if you cannot break it? | It shows only that you cannot break it. Published ciphers have survived many experts.
+Q What does 128-bit security mean? | The best known attack takes about 2¹²⁸ steps | The key is 128 letters long | It lasts 128 years | The message is padded until it is 2¹²⁸ bits long | It measures the attacker's work.
+Q Which gives secrecy and tamper detection together? | AES-GCM | SHA-256 | Plain AES-CTR | Base64 | GCM adds an authentication tag to the encrypted data.
+Q Which tool proves authorship to anyone, without a shared key? | A digital signature | An HMAC | A stream cipher | A checksum | An HMAC can be checked only by someone holding the same key.
+Q What should come first in a design? | A threat model | A choice of key length | A logo | The fastest algorithm | You need to know what you are defending against.
+Q Crypto-agility is the ability to | replace algorithms without rebuilding the system | encrypt faster | run the same algorithm on many devices | run on phones | Algorithms age, and systems must be able to move on.
+X Which primitive would you use to check a downloaded file against a value on a trusted page? | A hash such as SHA-256. The trusted page supplies the authenticity.
+X A system encrypts messages but an attacker can flip bits without being noticed. What is missing? | Integrity protection. Switch to authenticated encryption.
+M Modern cryptography defines its goals and attackers precisely, builds from tested primitives, and joins them in protocols. Authenticated encryption and honest threat models are its everyday habits.
+Y Define the attacker before choosing tools ; Bits measure work and not key length ; Use reviewed libraries, never home-made ciphers
+R Introduction to Modern Cryptography by Katz and Lindell ; Serious Cryptography by Jean-Philippe Aumasson ; NIST SP 800-57 on key management
+N m letter 0.4,1.6 Your data | Needs secrecy, integrity and proof of origin.
+N c lock 4,0 Cipher | Secrecy with a shared key.
+N h finger 4,3.3 Hash and MAC | Detects change.
+N s signed 7.2,1.6 Signature | Proves who wrote it.
+N p shield 10,0 Protocol | Joins the tools in a safe order.
+G m#c=secret | Goal one: secrecy | A symmetric cipher hides the content from anyone without the key.
+G m>h=tag | Goal two: integrity | A hash or authentication code reveals any alteration.
+G h>s=sign | Goal three: identity | A signature ties the fingerprint to one person's private key.
+G c#p=data, s#p=proof | Combine with care | A protocol such as TLS fixes the order and the checks. Most failures happen in this joining step.
+
+@ 22 | Symmetric Encryption | One shared key for both ends: block ciphers, modes and the nonce that must not repeat. | block cipher, stream cipher, ECB, CBC, CTR, GCM, nonce, IV | aes | 15,23,30
+I A house key that locks the door also opens it. Symmetric encryption works the same way: one key, held by both people, does both jobs. It is fast enough to encrypt video as you watch it. // Two questions follow. How do you encrypt more than one block safely? And how do both people get the same key? This chapter answers the first. Chapter 30 answers the second.
+O Compare block and stream ciphers ; Explain why ECB mode leaks ; State the rules for nonces
+S Blocks and streams | A **block cipher** such as AES transforms a fixed chunk, 16 bytes at a time. A **stream cipher** such as ChaCha20 produces a keystream and XORs it with data of any length. A block cipher can behave like a stream cipher by encrypting a counter, which is called CTR mode.
+S Modes of operation | The simplest way to handle many blocks is to encrypt each on its own. This is **ECB**, and it is unsafe, since equal blocks give equal ciphertext. Encrypt a picture with ECB and you can still see its outline. **CBC** mixes each block with the previous one. **CTR** encrypts a counter. **GCM** adds an authentication tag to CTR, and it is the common choice today.
+S Nonces | A **nonce** is a number used once. It makes two encryptions of the same message look different. It need not be secret, but in CTR and GCM it must never repeat with the same key. A repeat produces the same keystream twice, which is the reused one-time pad again. In GCM it also lets an attacker forge messages.
+H 1980 | FIPS 81 standardises four modes of operation for DES, including ECB and CBC.
+H 2004 | McGrew and Viega propose Galois/Counter Mode, GCM.
+H 2013 | Adobe loses about 150 million password records encrypted with 3DES in ECB mode, and equal passwords show as equal.
+H 2020 | The Zerologon flaw shows what an all-zero initial value can do.
+C AES-GCM with the browser's own library
+: const key = await crypto.subtle.generateKey(
+:   { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+: const iv = crypto.getRandomValues(new Uint8Array(12));   // fresh each time
+: const sealed = await crypto.subtle.encrypt(
+:   { name: "AES-GCM", iv }, key, new TextEncoder().encode("Meet at nine"));
+: // store or send iv + sealed; the iv is not secret
+P See equal blocks | Open the AES lab with any key and note the final ciphertext ; Reload the lab and enter the same message and key ; The ciphertext is identical, which is exactly the ECB problem ; Now change one letter of the message ; Compare: the whole block is different
+A Full-disk encryption uses a special mode, XTS, made for storage ; Wi-Fi with WPA2 and WPA3 uses AES with counters ; Video calls encrypt each packet with a new nonce
+T Symmetric encryption = Encryption in which the same key locks and unlocks.
+T Mode of operation = A method for applying a block cipher to data longer than one block.
+T Nonce = A number used only once with a given key.
+T Authentication tag = A short code that reveals any change to encrypted data.
+K Is the nonce a secret? | No. It travels beside the ciphertext. What matters is that it never repeats under the same key.
+K Why does ECB reveal pictures? | Large areas of one colour contain identical blocks, which all encrypt to the same value.
+Q How many keys does symmetric encryption use between two people? | One shared key | Two public keys | One each, kept different | None | The same key encrypts and decrypts.
+Q Which mode should you avoid for ordinary data? | ECB | GCM | CTR with a tag | XTS on disks | Identical blocks stay identical.
+Q Repeating a nonce in GCM | leaks message relations and allows forgery | makes the message longer but does no other harm | only wastes space | makes the key public | The keystream repeats and the authentication key is exposed.
+Q AES encrypts data in blocks of | 16 bytes | 8 bytes | 32 bytes | 256 bytes | The block is 128 bits whatever the key length.
+Q What does the GCM tag provide? | Proof the data was not altered | A longer key | A faster way to find the right key | A new nonce | Decryption is refused if the tag does not match.
+X Ten people each want a private symmetric key with every other. How many keys are needed? | 10 × 9 ÷ 2 = 45. This is why public-key methods are useful.
+X A program uses a counter as the nonce but resets it to zero on every restart with the same key. What happens? | Nonces repeat after each restart, so keystreams repeat. Store the counter or make a new key at start-up.
+M Symmetric ciphers are fast and strong when used in a sound mode. Authenticated modes with a fresh nonce for each message are the safe default.
+Y ECB leaks patterns ; Never repeat a nonce with one key ; Prefer AES-GCM or ChaCha20-Poly1305
+R NIST SP 800-38D, on GCM ; Serious Cryptography by Jean-Philippe Aumasson, chapters 4 and 8 ; RFC 8439, ChaCha20-Poly1305
+N a person 0.4,0 Asha | Holds the shared key.
+N k key 5,0 Shared key | The same for both people.
+N b person 9.6,0 Ravi | Holds the same key.
+N n dice 2.4,3.2 Nonce | New for every message, not secret.
+N e spy 7.4,3.2 Eavesdropper | Sees the nonce and ciphertext.
+G k*a=key, k*b=key | One key, two copies | Both must have it already. How they got it is another chapter.
+G n>a=nonce 41 | A fresh number | Asha picks a nonce she has never used with this key.
+G a#b=x9Qf + 41 | Lock and send | The nonce travels in the open beside the sealed message and its tag.
+G b, a#e=x9Qf, e | Unlock or refuse | Ravi checks the tag, then decrypts. The eavesdropper cannot read it, and any change makes the tag fail.
+
+@ 23 | AES Encryption | Inside the Advanced Encryption Standard: ten rounds of four simple steps. | AES, Rijndael, S-box, SubBytes, ShiftRows, MixColumns, key schedule | aes | 22,24,14
+I Your phone's storage, your Wi-Fi and almost every secure website depend on one algorithm. It was designed by two Belgians, Joan Daemen and Vincent Rijmen, tested in public for years, and chosen as a standard in 2001. // Nothing in it is mysterious. It arranges 16 bytes in a square, then repeats four small steps until nothing of the original can be recognised.
+O Describe the four steps of a round ; Say what each contributes ; Compare the three key sizes
+S The state and the steps | Sixteen bytes fill a 4 × 4 grid. **SubBytes** replaces each byte using a fixed table. **ShiftRows** slides row 1 by one place, row 2 by two and row 3 by three. **MixColumns** blends the four bytes of each column. **AddRoundKey** XORs the grid with a round key. The last round leaves out MixColumns.
+S Why these four? | SubBytes is the only non-linear step. Without it, the whole cipher could be solved as a set of simple equations. ShiftRows and MixColumns supply diffusion: after two rounds every output byte depends on every input byte. AddRoundKey brings in the secret. Change one input bit and about half of the 128 output bits change.
+S Keys and rounds | A 128-bit key uses 10 rounds, 192 bits uses 12 and 256 bits uses 14. A **key schedule** stretches the main key into one round key more than the number of rounds. After more than twenty years of study, the best attack on full AES-128 saves only a factor of about four over trying every key. Real failures come from poor modes, leaked keys and side channels.
+H 1997 | NIST invites designs to replace DES.
+H 1998 | Rijndael enters the contest with fourteen other candidates.
+H 2001 | AES is published as FIPS 197.
+H 2010 | Intel processors gain AES instructions, making it faster and safer against timing attacks.
+C One round, in outline
+: state = 16 bytes in a 4 x 4 grid
+: for round = 1 to 10:
+:     state = SubBytes(state)          each byte -> S-box[byte]
+:     state = ShiftRows(state)         row r moves left by r
+:     if round < 10:
+:         state = MixColumns(state)    each column -> blended column
+:     state = state XOR roundKey[round]
+P Watch one bit spread | Open the lab and step to round 1, SubBytes ; Note how many cells are highlighted after each step ; Go to the last step and copy the ciphertext ; Change one letter of the message by one, such as A to B ; Compare the two outputs and count the hex digits that stayed the same
+A BitLocker and FileVault encrypt disks with AES ; WPA2 and WPA3 protect Wi-Fi with it ; Contactless cards and transport passes use small AES chips
+T S-box = A fixed table that replaces one byte with another in a non-linear way.
+T State = The 4 by 4 grid of bytes that AES works on.
+T Key schedule = The routine that derives one round key for each round from the main key.
+T Round = One pass through the steps of a block cipher.
+K What would happen without SubBytes? | Every remaining step is linear, so an attacker could solve for the key with ordinary algebra.
+K Why does the last round skip MixColumns? | It would add no security there, and leaving it out keeps encryption and decryption similar in structure.
+Q How many rounds does AES-256 use? | 14 | 10 | 12 | 16 | The counts are 10, 12 and 14 for the three key sizes.
+Q Which step is non-linear? | SubBytes | ShiftRows | MixColumns | AddRoundKey | The S-box is the source of confusion.
+Q What does ShiftRows do to row 2? | Moves it left by two places | Reverses it | Doubles its values | Swaps it with the row directly below | Row number equals the size of the shift, starting from row 0.
+Q AES was chosen by | a public competition run by NIST | a private vote among Belgian universities | the inventor of DES | internet companies | Fifteen candidates were examined in the open.
+Q What is the block size of AES-192? | 128 bits | 192 bits | 256 bits | 64 bits | Only the key length changes.
+X How many round keys does AES-128 need? | Eleven: one before round 1 and one for each of ten rounds.
+X After ShiftRows, where does the byte in row 3, column 0 go? | It moves left three places and wraps round to column 1.
+M AES repeats substitution, shifting, mixing and key addition over a 16-byte grid. Each step is simple, and together they give a cipher with no practical break when used properly.
+Y SubBytes confuses, and ShiftRows with MixColumns diffuse ; Longer keys mean more rounds ; Trust the cipher and check the way it is used
+R FIPS 197, Advanced Encryption Standard ; The Design of Rijndael by Daemen and Rijmen ; A Stick Figure Guide to AES by Jeff Moser
+N s grid 0.4,0 16 bytes | The message block in a square.
+N b list 3.4,1.7 SubBytes | Swaps each byte using a table.
+N r gear 6.8,0 Shift and mix | Rows slide, columns blend.
+N k key 6.8,3.3 Round key | A new one every round.
+N c lock 10,1.7 Ciphertext | After ten rounds.
+G s>b=53 | Substitute | The byte 53 becomes ED. The table is public, and its shape resists algebra.
+G b>r=ED | Shift and mix | Rows slide sideways and columns blend, so each byte influences its neighbours.
+G k*r=round 1 | Add the key | XOR with the round key ties the grid to your secret.
+G r#c=x 10 | Repeat | After two rounds every byte depends on all sixteen. After ten, no pattern is left.
+
+@ 24 | DES and 3DES | The first public cipher standard, how it aged, and how it was retired. | DES, Feistel, Lucifer, triple DES, Deep Crack, Sweet32 | | 23,20,10
+I In 1977 the United States did something new. It published an encryption algorithm for anyone to use. The Data Encryption Standard protected bank machines and phone lines for a quarter of a century. // It is retired now, but it is worth knowing. It taught the world how block ciphers work, and its story shows how a good design dies when its key is too short.
+O Explain the Feistel structure ; Say why 56 bits stopped being enough ; Describe why triple DES was a bridge and not a destination
+S The Feistel idea | DES splits a 64-bit block into halves, L and R. In each round it scrambles R with a round key and XORs the result into L, then swaps the halves. Sixteen rounds do the job. The neat part is that the scrambling function need not be reversible. Running the same rounds with keys in the opposite order decrypts.
+S The argument about the key | IBM's earlier design, Lucifer, used longer keys. The final standard had 56 bits, and critics including Diffie and Hellman said a rich agency could search them all. The NSA had also asked for changes to the S-boxes without explaining. Years later it emerged that those changes *strengthened* DES against **differential cryptanalysis**, which was then unknown to the public. The short key was the true weakness.
+S Triple DES | 3DES runs DES three times, encrypt, decrypt, encrypt, with two or three keys. Setting all the keys equal gives plain DES, which made upgrades easy. It is slow, and a **meet-in-the-middle** attack cuts three-key strength to about 112 bits. Its 64-bit block is the lasting problem. After about 2³² blocks, or 32 GB, repeated blocks begin to leak information, as the Sweet32 attack showed.
+H 1977 | DES is published as FIPS 46.
+H 1990 | Biham and Shamir publish differential cryptanalysis.
+H 1998 | Deep Crack, built for under 250,000 dollars, finds a DES key in 56 hours.
+H 2016 | The Sweet32 attack exploits the 64-bit block of 3DES.
+H 2023 | NIST ends approval of 3DES for new encryption after 31 December.
+C One Feistel round and its reverse
+: encrypt:   L' = R
+:            R' = L XOR F(R, k)
+:
+: decrypt:   R  = L'
+:            L  = R' XOR F(L', k)
+:
+: F is never run backwards. It only has to give the same output again.
+P Run a paper Feistel | Take L = 1010 and R = 0110 with the key k = 0011 ; Let F(R, k) be R XOR k, which gives 0101 ; Compute the new R as 1010 XOR 0101 = 1111 and the new L as 0110 ; Reverse it using the second pair of formulas ; Try a stranger F, such as reversing the bits first, and check that it still decrypts
+A Old bank terminals and smart cards ran on DES and 3DES for decades ; Other ciphers such as Blowfish and Camellia use the Feistel structure ; Its retirement is a model for today's move to quantum-safe algorithms
+T Feistel network = A cipher structure that processes one half of a block and XORs it into the other.
+T Differential cryptanalysis = Studying how changes in input pairs affect output pairs to find the key.
+T Meet-in-the-middle = An attack that works from both ends of a repeated encryption and matches in between.
+T Block collision = Two equal ciphertext blocks, which can leak a relation between plaintexts.
+K Why not use double DES? | A meet-in-the-middle attack breaks it with about 2⁵⁷ work, barely more than DES.
+K Why does a small block size matter if the key is long? | After enough data, blocks repeat by the birthday effect, whatever the key length.
+Q What is the effective key length of DES? | 56 bits | 64 bits | 112 bits | 128 bits | The key is stored in 64 bits, but 8 of them are parity checks.
+Q In a Feistel cipher, the function F | need not be reversible | must be reversible | must be secret | must be linear | Decryption recomputes F and never inverts it.
+Q What did the unexplained S-box changes turn out to do? | Resist differential cryptanalysis | Give the government a hidden master key | Speed up hardware | Shorten the key | IBM and the NSA already knew of the attack.
+Q What does Sweet32 exploit? | The 64-bit block size | The 56-bit key | A weak random generator | A timing leak | Long connections produce repeated blocks.
+Q Three-key 3DES gives about how much security? | 112 bits | 168 bits | 56 bits | 256 bits | Meet-in-the-middle removes the strength of one of the keys.
+X How many times larger is the AES-128 key space than that of DES? | 2¹²⁸ ÷ 2⁵⁶ = 2⁷², about 4.7 × 10²¹.
+X How much data can pass before 2³² blocks of 8 bytes are used? | 2³² × 8 bytes = 32 GiB, about 34 billion bytes.
+M DES brought open, tested encryption to the public and introduced the Feistel design widely. Its short key and small block aged it, and 3DES only extended its life until AES took over.
+Y Good design cannot rescue a short key ; Block size sets a limit on data as well ; Plan to retire algorithms before they fail
+R FIPS 46-3, Data Encryption Standard ; Cracking DES by the Electronic Frontier Foundation ; Bhargavan and Leurent, On the Practical (In-)Security of 64-bit Block Ciphers, 2016
+N l doc 0.4,0 Left half | 32 bits.
+N r doc 0.4,3.2 Right half | 32 bits.
+N f gear 4.4,3.2 F and key | Scrambles the right half. Never run backwards.
+N x net 4.4,0 XOR | Mixes the scramble into the left half.
+N o grid 9.6,1.6 Next round | Halves swapped, ready to repeat.
+G l,r | Split the block | 64 bits are cut into two halves.
+G r>f=R | Scramble one side | Only the right half enters F, together with a round key.
+G f>x=F(R,k), l>x=L | Mix it in | The result is XORed into the left half. XOR can be undone, so F need not be.
+G x>o=new R, r>o=new L | Swap and repeat | Sixteen rounds later the block is sealed. Use the keys in the opposite order to open it.
+
+@ 25 | Asymmetric Encryption | A public key to lock, a private key to open: how strangers send secrets. | public key, private key, key pair, hybrid encryption, trapdoor | rsa | 26,27,30
+I Imagine giving out thousands of open padlocks. Anyone can snap one shut on a box and send it to you. Only you hold the key that opens them. You never had to meet the sender. // That is **asymmetric** encryption. Each person has a pair of keys, one to publish and one to guard. It overturned three thousand years of assuming that secrets need a shared secret first.
+O Explain what each key of a pair does ; Describe a trapdoor function ; Explain why real systems are hybrid
+S Two keys, two jobs | To send you a secret, I use your **public key**. To open it, you use your **private key**. For signatures the roles reverse: you sign with the private key and anyone checks with the public one. Losing the private key means losing access. Leaking it means that others can read your mail or sign as you.
+S Trapdoors | The pair is linked by a function that is easy one way and hard to reverse, unless you know a hidden fact. In RSA the hidden fact is the two primes. This is a **trapdoor one-way function**. The public key contains enough to lock. Working out the private key from it is possible in principle and out of reach in practice.
+S Hybrid encryption | Public-key operations are thousands of times slower than AES and handle only short inputs. So software makes a random AES key, encrypts the file with it, and uses the public key only to wrap that small key. Email encryption and TLS both follow this pattern. One question remains: how do you know a public key really belongs to its owner? Chapter 36 is about that.
+H 1970 | James Ellis at GCHQ describes non-secret encryption in a classified note.
+H 1976 | Diffie and Hellman publish the idea of public-key cryptography.
+H 1977 | Rivest, Shamir and Adleman create the first practical public system.
+H 1991 | Phil Zimmermann releases PGP, bringing hybrid encryption to email.
+C Hybrid encryption, step by step
+: sender:    fileKey = 32 random bytes
+:            box     = AES-GCM(fileKey, file)
+:            wrap    = publicEncrypt(Ravi.public, fileKey)
+:            send wrap + box
+: receiver:  fileKey = privateDecrypt(Ravi.private, wrap)
+:            file    = AES-GCM-open(fileKey, box)
+P Act out the padlock | Give a friend an open padlock and keep its key ; Ask them to put a note in a box, snap the lock and hand it to a third person ; Confirm the third person cannot open it ; Open it yourself ; Now discuss: what if the third person had swapped the padlock for their own at the start?
+A Secure email uses the recipient's public key ; SSH logins prove identity with a key pair and no password ; Passkeys keep one key pair for each website
+T Public key = The half of a key pair that is shared openly, used to encrypt or to check signatures.
+T Private key = The half of a key pair that is kept secret, used to decrypt or to sign.
+T Trapdoor function = A function easy to compute and hard to reverse without a secret fact.
+T Hybrid encryption = Using a public key to protect a random symmetric key that encrypts the data.
+K Why not encrypt the entire file with the public key? | It is slow and limited to small inputs. Wrapping a short symmetric key gives the same protection.
+K Can you publish a public key on a billboard? | Yes, though readers must have some way to know that nobody replaced it.
+Q Which key do you use to encrypt a message to Meera? | Meera's public key | Your private key | Meera's private key | Your public key | Only her private key can then open it.
+Q What does a signature need? | The signer's private key | The reader's public key | A shared password | The reader's private key | Anyone can then verify it with the signer's public key.
+Q In hybrid encryption the large file is encrypted with | a random symmetric key | the public key | the private key | the sender's own private key | The public key only wraps that symmetric key.
+Q Who described the idea in secret before 1976? | James Ellis at GCHQ | Alan Turing | Claude Shannon | Horst Feistel | His work was declassified in 1997.
+Q What must a sender check about a public key? | That it belongs to the right person | That it was generated on the same day | That it is secret | That it is prime | A swapped key lets an attacker read everything.
+X A thousand people want to message each other privately. How many key pairs are needed? | One thousand. With shared keys it would be 499,500.
+X You lose your phone, and it held the only copy of your private key. What happens to old encrypted messages? | They cannot be opened, by you or anyone else. That is why backups and recovery need planning.
+M A key pair separates locking from opening, so strangers can write to you safely. In practice it protects a fast symmetric key, and its weak point is knowing whose key you hold.
+Y Public locks, private opens ; Private signs, public verifies ; Real systems are hybrid
+R Diffie and Hellman, New Directions in Cryptography, 1976 ; Crypto by Steven Levy ; RFC 9180, Hybrid Public Key Encryption
+N a person 0.4,1.4 Asha | A stranger to Ravi.
+N p open 5,0 Public key | Ravi's open padlock. Anyone may take a copy.
+N r person 9.6,1.4 Ravi | Made the pair and guards one half.
+N k key 9.6,3.8 Private key | Never leaves Ravi's device.
+N e spy 5,3.2 Eavesdropper | Has the padlock too. It does not help.
+G r>p=padlock | Publish | Ravi makes a pair and shares the public half with the world.
+G p>a=padlock | Take a copy | Asha has never met Ravi. She only needs his public key.
+G a#r=x7Q2 | Lock and send | Once it is locked, not even Asha can open it again.
+G k*r=unlock, a#e=x7Q2 | Only one key opens it | Ravi's private key opens the message. The eavesdropper has the message and the padlock and is still stuck.
+
+@ 26 | RSA Algorithm | Key generation, encryption and the arithmetic of a lock made from two primes. | RSA, modulus, exponent, totient, OAEP, factoring | rsa | 17,18,76
+I In April 1977 Ron Rivest lay awake after a long evening and wrote out an idea that he, Adi Shamir and Leonard Adleman had chased for months. By morning he had a paper. The scheme took their initials. // You already know all the mathematics: primes, remainders and Euclid's algorithm. Here they come together.
+O Generate a small RSA key pair ; Encrypt and decrypt a number ; Explain why padding is essential
+S Making the keys | Choose primes p = 61 and q = 53. Multiply: n = 3,233. Compute φ = 60 × 52 = 3,120. Choose e = 17, which shares no factor with 3,120. Find d, its inverse: 17 × 2,753 = 46,801 = 15 × 3,120 + 1, so d = 2,753. Publish (n, e). Guard d, and destroy or guard p and q.
+S Using them | To encrypt m = 65, compute 65¹⁷ mod 3,233 = 2,790. To decrypt, compute 2,790²⁷⁵³ mod 3,233 = 65. It works because raising to e and then d is the same as raising to ed, and ed is one more than a multiple of φ. Euler's theorem says the extra multiples do nothing.
+S Safe use | This **textbook RSA** must never be used directly. The same message always gives the same result, so an attacker can encrypt guesses and compare. Tiny messages with small e can be undone with an ordinary cube root. **OAEP** padding mixes in randomness before encryption, and **PSS** does the same for signatures. Use at least 2,048-bit keys, and 3,072 for the long term. A large quantum computer would break RSA of any practical size.
+H 1973 | Clifford Cocks finds an equivalent system at GCHQ, kept secret until 1997.
+H 1977 | Rivest, Shamir and Adleman invent RSA, and Martin Gardner describes it in Scientific American.
+H 1994 | The original 129-digit challenge is factored: The magic words are squeamish ossifrage.
+H 1998 | Bleichenbacher shows an attack on older RSA padding.
+C RSA with small numbers
+: p = 61, q = 53
+: n   = p * q             = 3233
+: phi = (p - 1) * (q - 1) = 3120
+: e   = 17
+: d   = inverse(17, 3120) = 2753
+: encrypt 65:    65^17   mod 3233 = 2790
+: decrypt 2790:  2790^2753 mod 3233 = 65
+P Make your own pair | Open the lab and choose two primes ; Check n and φ on a calculator ; Confirm that e × d leaves remainder 1 when divided by φ ; Encrypt your age and write down the result ; Swap primes and see that the old ciphertext no longer opens
+A Many website certificates carry RSA keys ; Software and document signing often uses RSA ; Some smart cards and hardware tokens hold RSA private keys
+T RSA modulus = The product n of two secret primes, part of the public key.
+T Public exponent = The number e used to encrypt or verify, often 65,537.
+T OAEP = Padding that adds randomness before RSA encryption.
+T Textbook RSA = The bare formula without padding, unsafe for real use.
+K How does knowing p and q break the key? | They give φ, and then the extended Euclidean algorithm gives d from the public e.
+K Why is 65,537 a popular exponent? | It is prime and has only two 1 bits, so raising to it is fast, while being large enough to avoid small-exponent problems.
+Q With p = 5 and q = 11, what is φ(n)? | 40 | 55 | 16 | 54 | (5 − 1) × (11 − 1) = 40.
+Q Which values make the public key? | n and e | p and q | n and d | e and d | They are published. The rest stays private.
+Q What does OAEP prevent? | Identical messages producing identical ciphertext | Factoring | An attacker from measuring the length of the key | Slow decryption | Randomness makes each encryption different.
+Q RSA security rests on the difficulty of | factoring n | multiplying primes | finding large primes | computing remainders | If n is factored, the private key follows.
+Q What is the smallest RSA key size considered acceptable today? | 2,048 bits | 512 bits | 1,024 bits | 256 bits | Shorter keys are within or near reach of determined attackers.
+X For p = 3, q = 11, e = 7, find d. | φ = 20. 7 × 3 = 21 leaves 1, so d = 3.
+X Using that key, encrypt 4. | 4⁷ = 16,384 and mod 33 it is 16. Check: 16³ = 4,096, which leaves 4.
+M RSA joins two primes into a public modulus and hides the matching exponent. It is correct by Euler's theorem, secure while factoring is hard, and safe only with proper padding.
+Y Publish n and e, protect d ; Factoring n reveals everything ; Never use RSA without modern padding
+R Rivest, Shamir and Adleman, A Method for Obtaining Digital Signatures and Public-Key Cryptosystems, 1978 ; Dan Boneh, Twenty Years of Attacks on the RSA Cryptosystem ; RFC 8017, PKCS #1
+N p dice 0.4,0 61 and 53 | Secret primes.
+N n doc 4,0 n = 3233 | The public modulus.
+N d key 0.4,3.2 d = 2753 | The private exponent.
+N a woman 9.8,0 Asha | Knows only n and e = 17.
+N c lock 6.4,3.2 2790 | The ciphertext.
+G p>n=61 x 53, p*d=phi | Make the pair | The primes give both the modulus and, through φ, the private exponent.
+G n>a=3233, 17 | Publish | Asha gets n and e. Nothing here reveals the primes in practice.
+G a#c=65^17 | Lock | She computes 65 to the power 17 and keeps the remainder: 2,790.
+G c#d=2790^2753, d | Open | The private exponent brings back 65.
+
+@ 27 | Elliptic Curve Cryptography | Adding points on a curve: small keys with the strength of much larger RSA. | ECC, curve, point addition, secp256k1, X25519, ECDSA | dh | 16,30,53
+I A 256-bit elliptic curve key is about as strong as a 3,072-bit RSA key. It fits in a line of text. That is why phones, Bitcoin and most secure websites use curves. // The idea sounds odd at first: take a curve, define a way to *add* two of its points, and build a lock from doing it an enormous number of times.
+O Describe point addition ; State the hard problem behind ECC ; Compare key sizes with RSA
+S The curve | An elliptic curve is the set of points satisfying `y² = x³ + ax + b`. To add P and Q, draw a line through them. It meets the curve once more. Reflect that point across the horizontal axis and you have P + Q. To double a point, use the tangent. These rules behave like ordinary addition: order does not matter, and there is a zero.
+S The one-way step | Start at a public point G. Compute 2G, 4G, 8G by doubling, and combine them to reach dG for a 256-bit number d in a few hundred steps. Given only G and dG, nobody knows a quick way to find d. This is the **elliptic curve discrete logarithm problem**. In practice the coordinates are taken modulo a large prime, so the smooth curve becomes a scatter of points and gives no visual clue.
+S Why smaller keys? | Clever index methods speed up factoring and ordinary discrete logs, but they do not work on well-chosen curves. The best general attack takes about the square root of the group size, so 256 bits gives 128-bit security. Popular curves are P-256, Curve25519 and Bitcoin's secp256k1. Like RSA, all of them would fall to a large quantum computer.
+H 1985 | Neal Koblitz and Victor Miller independently propose elliptic curves for cryptography.
+H 2005 | Bernstein designs Curve25519 for speed and safe implementation.
+H 2009 | Bitcoin launches using the curve secp256k1.
+H 2010 | Hackers show that Sony used the same signing number twice, exposing a PlayStation 3 key.
+C A toy curve: y^2 = x^3 + 2x + 2 (mod 17), G = (5, 1)
+: 1G = (5, 1)      2G = (6, 3)      3G = (10, 6)
+: 4G = (3, 1)      5G = (9, 16)     6G = (16, 13)
+: ...
+: 19G = the zero point, and the cycle begins again
+: Check G: 1^2 = 1 and 125 + 10 + 2 = 137 = 8 x 17 + 1
+P Add points with a ruler | Sketch the curve y² = x³ − 3x + 5 on squared paper ; Mark two points P and Q on it ; Draw the line through them and find the third crossing ; Reflect that point to the other side of the horizontal axis ; Add P again and watch the result jump about with no obvious pattern
+A Signal and WhatsApp agree keys with X25519 ; Bitcoin and Ethereum sign with secp256k1 ; The chip in an e-passport can use curve signatures
+T Elliptic curve = A curve of the form y² = x³ + ax + b, whose points can be added.
+T Base point = The agreed public starting point G.
+T Scalar multiplication = Adding a point to itself d times to get dG.
+T Curve25519 = A widely used curve designed for fast, safe key exchange.
+K What are the private and public keys? | The private key is the number d. The public key is the point dG.
+K Why does Sony's mistake matter? | An ECDSA signature needs a fresh secret number each time. Two signatures with the same number let anyone solve for the private key.
+Q A 256-bit curve key is about as strong as RSA with | 3,072 bits | 256 bits | 512 bits | 15,360 bits | Both give roughly 128-bit security.
+Q What is hard to find? | d, given G and dG | dG, given d and G | 2G, given G | The equation of the curve | That is the elliptic curve discrete logarithm problem.
+Q After drawing the line through P and Q, you | reflect the third point across the axis | take the midpoint | measure its length | use the midpoint between the two points | The reflection gives P + Q.
+Q Which curve does Bitcoin use? | secp256k1 | P-256 | Curve448 | Curve25519 | It was picked by Bitcoin's creator in the first release.
+Q Why are curves popular on phones? | Smaller keys and faster operations | They resist quantum computers | They need no random numbers | They are secret | Less data and power for equal strength.
+X On the toy curve, what is 20G? | The cycle has length 19, so 20G = 1G = (5, 1).
+X Check that (6, 3) lies on y² = x³ + 2x + 2 mod 17. | 9 on the left. 216 + 12 + 2 = 230 = 13 × 17 + 9 on the right. They match.
+M Elliptic curves turn repeated point addition into a one-way function. Their hard problem resists known shortcuts, which allows short keys, though not against quantum attack.
+Y Private key is a number, public key is a point ; 256-bit curves give 128-bit security ; Signing numbers must never repeat
+R Elliptic Curves: Number Theory and Cryptography by Lawrence Washington ; Daniel Bernstein, Curve25519, 2006 ; Andrea Corbellini, Elliptic Curve Cryptography: a gentle introduction
+N g coin 0.4,1.6 Base point G | Public and the same for everyone.
+N d key 3.6,3.6 Secret d | A random 256-bit number.
+N c curve 4.4,0 The curve | Points hop around it as you add G.
+N p doc 8,1.6 Point dG | The public key.
+N s spy 9.8,3.6 Attacker | Knows G and dG, wants d.
+G g>c=G | Start at G | Everyone uses the same starting point.
+G d*c=d times | Hop d times | Doubling reaches the end in a few hundred steps, even though d has 78 digits.
+G c>p=dG | Publish the landing place | The final point is the public key.
+G p>s=dG, s!d=how many? | No way back | The landing point does not show how many hops were made. The best known attack needs about 2¹²⁸ steps.
+
+@ 28 | Hash Functions | SHA-256, SHA-3 and the art of the digital fingerprint. | hash, SHA-256, SHA-3, digest, collision, avalanche, HMAC | hash | 29,42,56
+I Feed the whole of Wikipedia into SHA-256 and out come 64 hex digits. Change one comma and all 64 look different. Nobody can take those digits and rebuild the text, and nobody has ever found two texts that share them. // A cryptographic **hash** is a fingerprint for data. It is quietly at work in passwords, signatures, software updates and Bitcoin.
+O State the three properties of a good hash ; Explain the avalanche effect ; Tell a hash from encryption
+S Three properties | **Preimage resistance**: given a hash, you cannot find an input that produces it. **Second-preimage resistance**: given one input, you cannot find another with the same hash. **Collision resistance**: you cannot find any two inputs that match. Collisions must exist, since inputs are unlimited and outputs are not. The claim is that nobody can find one.
+S How SHA-256 works | The message is padded and cut into 512-bit blocks. A 256-bit state starts from fixed constants. Each block is mixed in through 64 rounds of shifts, additions and XORs. The final state is the hash. **SHA-3** uses a different design called a sponge, which absorbs input into a large state and then squeezes out the result. It is a backup in case SHA-2 is ever weakened.
+S What a hash is not | It is not encryption, because there is no key and no way back. It does not hide guessable data: hash every phone number in a country and you can look up any one of them. To prove a message came from someone who shares a key, use **HMAC**, which mixes a key into the hash. Do not use MD5 or SHA-1, for which collisions have been made.
+H 1991 | Rivest publishes MD5.
+H 2001 | NIST publishes SHA-256.
+H 2004 | Xiaoyun Wang's team demonstrates MD5 collisions.
+H 2015 | SHA-3 becomes a standard after a public contest won by Keccak.
+C Fingerprint text in the browser
+: async function sha256(text) {
+:   const bytes = new TextEncoder().encode(text);
+:   const hash = await crypto.subtle.digest("SHA-256", bytes);
+:   return [...new Uint8Array(hash)]
+:     .map(b => b.toString(16).padStart(2, "0")).join("");
+: }
+: await sha256("abc")
+: // ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+P Trigger an avalanche | Open the lab and type the same sentence in both boxes ; Confirm that no bits differ ; Change one letter in the second box ; Read the count of changed bits, which should be near 128 ; Try ten different changes and see how far from half the count strays
+A Git names every version of a project by its hash ; Download pages list hashes so you can check a file ; Cloud storage spots duplicate files by comparing hashes
+T Hash function = A function that turns data of any size into a short fixed-size value.
+T Collision = Two different inputs with the same hash.
+T Avalanche effect = A tiny change in input alters about half the output bits.
+T HMAC = A code made from a hash and a secret key that proves integrity and origin.
+K Why is hashing a phone number poor protection? | There are few possible numbers, so an attacker hashes them all and compares.
+K If collisions must exist, why is SHA-256 trusted? | Finding one would take about 2¹²⁸ attempts, which is out of reach.
+Q How long is a SHA-256 output? | 256 bits, or 64 hex digits | 256 characters | It depends on the input | 128 bits | Every input gives the same output size.
+Q Which property says you cannot find any two matching inputs? | Collision resistance | Preimage resistance | Avalanche | Compression | It is the strongest of the three demands.
+Q Which should not be used for new signatures? | MD5 | SHA-256 | SHA-3-256 | SHA-512 | Collisions for MD5 can be made in seconds.
+Q What does HMAC add to a hash? | A secret key | Encryption | A timestamp | Compression | Only holders of the key can produce or check it.
+Q Changing one input bit should change about | half of the output bits | one output bit | all the output bits | none | This is the avalanche effect.
+X A download is 4 GB and its published hash matches yours. What have you learned, and what have you assumed? | The file is identical to the one the publisher hashed. You assumed that the page showing the hash was genuine.
+X About how many attempts find a collision in a hash of 40 bits? | About 2²⁰, or one million.
+M A hash turns any data into a fixed fingerprint that cannot be reversed or matched on purpose. It detects change, supports signatures and needs a key added before it can prove origin.
+Y Hashing is one way and has no key ; Small input spaces can be searched ; Retire MD5 and SHA-1
+R FIPS 180-4, Secure Hash Standard ; FIPS 202, SHA-3 Standard ; Stevens and others, The First Collision for Full SHA-1, 2017
+N a doc 0.4,0 Pay Asha 100 | The original order.
+N b doc 0.4,3.2 Pay Asha 900 | One digit altered.
+N h funnel 4.4,1.6 SHA-256 | 64 rounds of mixing for each block.
+N x finger 8,0 Print A | 64 hex digits.
+N y finger 8,3.2 Print B | Looks nothing like A.
+G a>h=100, h>x=print | Take a print | Any size goes in. 256 bits come out.
+G b>h=900, h>y=print | Change one digit | About half of the output bits flip. The edit cannot be hidden.
+G x>y=equal? | Compare | Checking two short prints replaces comparing two long files.
+G x!h=reverse? | No way back | The input was crushed down. There is no key and nothing to unlock.
+
+@ 29 | Digital Signatures | Proving who wrote a message and that nobody changed it. | signature, sign, verify, ECDSA, Ed25519, non-repudiation | signature | 28,26,36
+I An ink signature looks the same on every page, so it can be copied. A digital signature is different for every document. Move it to another file and it fails. Alter one letter and it fails. // It rests on two ideas you have met: a hash to capture the document, and a private key that only one person holds.
+O Describe signing and verifying ; Say what a signature proves and what it does not ; Tell signatures from MACs
+S Sign the fingerprint | The signer hashes the document, then applies the private key to the hash. The result is attached to the document. The checker hashes the document again and uses the public key to test that the signature matches. If it does, the document is unchanged and was signed by the holder of that private key.
+S What it proves | A signature gives **integrity**, **authenticity** and **non-repudiation**, which means the signer cannot easily deny it later. It does not hide the content, so encrypt too if you need secrecy. It does not show *when* the signing happened without a trusted timestamp, and it says nothing about whether the content is true. A stolen key signs as well as an honest one.
+S The common schemes | **RSA-PSS** gives large signatures that are quick to check. **ECDSA** gives short ones but needs a fresh random number each time, and a repeat reveals the key. **Ed25519** derives that number from the message, which removes the danger. **ML-DSA** is the new standard designed to resist quantum computers, with signatures of about 2,400 to 4,600 bytes.
+H 1976 | Diffie and Hellman describe the idea of a digital signature.
+H 1994 | The US adopts the Digital Signature Standard.
+H 2000 | India's Information Technology Act gives legal recognition to digital signatures.
+H 2024 | NIST standardises ML-DSA and SLH-DSA.
+C Sign and verify in the browser
+: const pair = await crypto.subtle.generateKey(
+:   { name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
+: const data = new TextEncoder().encode("I agree to 5,000 rupees");
+: const how = { name: "ECDSA", hash: "SHA-256" };
+: const sig = await crypto.subtle.sign(how, pair.privateKey, data);
+: await crypto.subtle.verify(how, pair.publicKey, sig, data);   // true
+P Forge a contract and fail | Open the lab and sign the letter ; Verify it and see that it is valid ; On the receiver's side change 5,000 to 50,000 ; Verify again and read the result ; Put it back exactly and check that it is valid once more
+A App stores refuse updates whose signature does not match ; Tax and company filings in India are often signed digitally ; Every Bitcoin payment carries a signature
+T Digital signature = A value made with a private key that proves origin and integrity.
+T Verification = Checking a signature with the signer's public key.
+T Non-repudiation = The signer cannot credibly deny having signed.
+T Ed25519 = A modern signature scheme on an elliptic curve, designed to avoid common mistakes.
+K Why hash before signing? | The hash is short and fixed in size, so signing is fast for any document, and it also blocks tricks that exploit the raw mathematics.
+K Why can an HMAC not provide non-repudiation? | Both parties hold the same key, so either could have made the code.
+Q Which key creates a signature? | The signer's private key | The signer's public key | The reader's public key | A shared password | Only the holder of the private key can sign.
+Q A valid signature does NOT show that | the content is true | the document is unchanged | the key holder signed it | the hash matches | You can sign a false statement.
+Q What happens if one letter of a signed file changes? | Verification fails | The signature updates itself | Nothing | The file becomes encrypted | The new hash no longer matches.
+Q What is the danger in ECDSA? | Reusing the random signing number | Large signatures | Signing two documents on the same day | Public keys being visible | Two signatures with the same number reveal the private key.
+Q Which adds secrecy to a signed message? | Encryption | A longer signature | A timestamp | A second hash | A signature leaves the content readable.
+X Asha signs a contract and later claims her key was stolen the day before. What extra evidence would help? | A trusted timestamp on the signature, and a record of when she reported the key as stolen.
+X Choose signature or HMAC: a server checks its own cookies; a company publishes software. | HMAC for the cookies, since one party makes and checks them. A signature for the software, since anyone must be able to check it.
+M A digital signature locks a document's fingerprint with a private key. Anyone can check it, nobody can move it to another document, and it proves origin and integrity but not truth or secrecy.
+Y Private signs, public verifies ; A signature is bound to one exact document ; Protect the key, since theft equals forgery
+R FIPS 186-5, Digital Signature Standard ; RFC 8032, Ed25519 ; Information Technology Act, 2000, sections 3 and 3A
+N a woman 0.4,0 Asha | Holds the private key.
+N h finger 3.6,1.7 Fingerprint | The hash of her letter.
+N s signed 6.6,0 Signed letter | The letter plus the signature.
+N r person 10,1.7 Ravi | Holds Asha's public key.
+N m spy 6.6,3.5 Tamperer | Can change the letter but cannot sign.
+G a>h=letter | Take the fingerprint | The letter is hashed to 256 bits.
+G h*s=private key | Sign it | Asha's private key seals the fingerprint. The seal is attached to the letter.
+G s>r=letter + seal, r | Check it | Ravi hashes the letter himself and compares it with what the public key reveals.
+G m!s=50,000 | Tampering shows | One changed figure gives a different fingerprint. The old seal no longer fits, and only Asha can make a new one.
+
+@ 30 | Key Exchange | Diffie-Hellman: agreeing on a secret while everyone listens. | Diffie-Hellman, ECDH, ephemeral, forward secrecy, X25519, shared secret | dh | 16,25,35
+I Asha and Ravi have never met. Every word they say to each other is overheard. Can they end the conversation sharing a secret that the listener does not know? // For most of history the answer was thought to be no. In 1976 it became yes, and the method is short enough to do on paper.
+O Carry out a Diffie-Hellman exchange ; Explain the listener's problem ; Define forward secrecy
+S Mixing paint | Picture a public tin of yellow. Asha secretly mixes in red and Ravi secretly mixes in blue. They swap tins in public. Each adds their own secret colour to the other's tin, and both end up with yellow, red and blue. A watcher saw yellow, orange and green and cannot un-mix them.
+S The real numbers | Use a public prime p = 23 and base g = 5. Asha picks a = 6 and sends 5⁶ mod 23 = 8. Ravi picks b = 15 and sends 5¹⁵ mod 23 = 19. Asha computes 19⁶ mod 23 = 2. Ravi computes 8¹⁵ mod 23 = 2. Both reached 5⁹⁰ mod 23. The listener has 23, 5, 8 and 19, and would need a discrete logarithm to go further.
+S Two cautions | Basic Diffie-Hellman does not say *who* you agreed with. An active attacker in the middle can run one exchange with each side. The cure is to sign the exchanged values, as TLS does. And keys should be **ephemeral**: made fresh for each session and then deleted. If a server's long-term key leaks next year, recordings of last year's sessions stay sealed. That is **forward secrecy**.
+H 1974 | Ralph Merkle devises puzzles that let strangers agree on a key.
+H 1976 | Diffie and Hellman publish their exchange.
+H 2015 | The Logjam attack shows that shared 1,024-bit primes are within a state's reach.
+H 2018 | TLS 1.3 makes ephemeral key exchange standard for certificate-based connections.
+C The exchange from the lesson
+: public:  p = 23, g = 5
+: Asha:    a = 6    sends A = 5^6  mod 23 = 8
+: Ravi:    b = 15   sends B = 5^15 mod 23 = 19
+: Asha:    B^a = 19^6  mod 23 = 2
+: Ravi:    A^b = 8^15  mod 23 = 2
+: shared secret = 2, never sent
+P Be the listener | Open the lab and choose the largest prime ; Hide the two secret sliders from a partner ; Read out only the numbers on the open wire ; Ask them to find Asha's secret by trying powers of 5 ; Compare with the number of tries shown below the panel
+A Every HTTPS visit begins with an elliptic curve version of this ; Signal refreshes keys with new exchanges during a chat ; VPN protocols such as WireGuard use X25519
+T Diffie-Hellman = A method for two parties to form a shared secret over an open channel.
+T Ephemeral key = A key made for one session and then destroyed.
+T Forward secrecy = Past sessions stay safe even if a long-term key leaks later.
+T ECDH = Diffie-Hellman carried out with points on an elliptic curve.
+K Why do both sides get the same number? | (gᵃ)ᵇ and (gᵇ)ᵃ are both g to the power ab.
+K Does the exchange encrypt anything? | No. It produces a shared secret, from which a key for a symmetric cipher is derived.
+Q In the example with g = 5 and p = 23, what does Asha send for a = 6? | 8 | 6 | 19 | 2 | 5⁶ mod 23 = 8.
+Q Which attack does plain Diffie-Hellman not stop? | An active attacker in the middle | A passive listener | A slow computer | A listener who records every message | It does not authenticate the parties.
+Q What gives forward secrecy? | Deleting fresh keys after each session | Using longer passwords | Encrypting each message twice in a row | Keeping one key forever | A later leak then reveals nothing about earlier sessions.
+Q What would a listener have to solve? | A discrete logarithm | A frequency count | A hash collision | A square root | They must find the exponent behind a public value.
+Q What happens to the shared secret in practice? | It is fed into a key derivation function | It is sent to the certificate authority | It is printed on the certificate | It is used as a password | HKDF or similar turns it into proper keys.
+X With p = 11 and g = 2, Asha picks 4 and Ravi picks 3. Find the shared secret. | Asha sends 16 mod 11 = 5. Ravi sends 8. 8⁴ = 4,096 mod 11 = 4 and 5³ = 125 mod 11 = 4.
+X Why can a recording made today be a future risk even with forward secrecy? | A large quantum computer could solve the discrete logarithm from the recorded values. New hybrid exchanges add a quantum-safe part.
+M Diffie-Hellman lets strangers build a shared secret in public by combining private exponents. Signed and ephemeral, it opens nearly every secure connection on the web.
+Y The secret is computed, never sent ; Add authentication to stop a middleman ; Fresh keys protect the past
+R Diffie and Hellman, New Directions in Cryptography, 1976 ; RFC 7748, Elliptic Curves for Security ; Adrian and others, Imperfect Forward Secrecy, 2015
+N a woman 0.4,0 Asha | Private number 6.
+N b person 9.6,0 Ravi | Private number 15.
+N e spy 5,1.8 Listener | Hears 23, 5, 8 and 19.
+N x key 0.4,3.2 Secret 2 | Asha's result.
+N y key 9.6,3.2 Secret 2 | Ravi's result.
+G a>b=8 | Asha sends 8 | 5 to the power 6, wrapped at 23. The 6 stays private.
+G b>a=19 | Ravi sends 19 | 5 to the power 15, wrapped at 23. The 15 stays private.
+G a*x=19^6, b*y=8^15 | Both reach 2 | Each raises what arrived to their own private power.
+G a>e=8, b>e=19, e | The listener is stuck | Multiplying 8 and 19 does not give 2. He would have to undo a power, which is hard at real sizes.
